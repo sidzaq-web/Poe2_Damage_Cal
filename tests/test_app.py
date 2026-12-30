@@ -175,6 +175,8 @@ def when_hit(page, label):
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
+    hidden = page.evaluate("PoB.tree().then(t => [...t.values()].filter(n => ['Devotion to the King', 'Archon of Chayula'].includes(n.n)).length)")
+    check(f"{label}: hidden ascendancy passives are on the tree", hidden == 2, hidden)
     check(f"{label}: example build shows 2,883 DPS", base == 2883, base)
 
     create(page, BOW)
