@@ -194,6 +194,16 @@ def tree(page, label):
     page.click('[data-tab="gear"]')
 
 
+def scales(page, label):
+    """Lines like "per 5 of your lowest Attribute" follow the character's own attributes."""
+    create(page, "Clever Ring\nRuby Ring\n5% increased Damage per 5 of your lowest Attribute")
+    row = page.locator(".cr", has_text="lowest Attribute")
+    check(f"{label}: a lowest attribute line reads the character", "117" in row.inner_text() and "23 times" in row.inner_text(), row.inner_text())
+    create(page, "Clever Belt\nHeavy Belt\n+40 to all Attributes")
+    check(f"{label}: it follows new gear", "157" in row.inner_text() and "31 times" in row.inner_text(), row.inner_text())
+    page.click("#gback")
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
@@ -242,6 +252,7 @@ def run(browser, url, label):
     sets(page, label)
     unequip(page, label)
     needs(page, label)
+    scales(page, label)
     who(page, label)
     when_hit(page, label)
 
