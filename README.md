@@ -50,6 +50,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `data.json` | Skills, supports, weapon bases and passive damage lines |
 | `gear.json` | Item bases and uniques |
 | `buffs.json` | Buffs, curses, marks and banners with their values per level |
+| `req.json` | Attributes needed by skill gems, support gems and item bases |
 | `runes.json`, `jewels.json`, `skills.json`, `tree.json` | Runes, jewel modifiers, granted skills and the passive tree |
 | `example.txt` | The example build |
 | `pob-license.txt` | Licence of Path of Building Community |

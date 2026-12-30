@@ -120,10 +120,31 @@ def unequip(page, label):
     page.click('[data-slot="Weapon 1"]')
 
 
+def needs(page, label):
+    """A weapon of the wrong type, or too few attributes, must stop the skill."""
+    text = lambda: page.inner_text("#bar")
+    page.click("#gback") if page.is_enabled("#gback") else None
+    good = dps(page)
+    create(page, "Wrong Wand\nWithered Wand")
+    page.wait_for_timeout(200)
+    check(f"{label}: a wrong weapon type stops the skill", "No DPS" in text() and "needs a Bow" in text(), text())
+    page.click("#gone")
+    check(f"{label}: the right weapon works again", dps(page) == good, dps(page))
+    create(page, "Heavy Bow\nGemini Bow\n+200 Strength Requirement\n900% increased Dexterity Requirement")
+    page.wait_for_timeout(200)
+    check(f"{label}: missing attributes stop the skill", "No DPS" in text() and "Dexterity" in text(), text())
+    page.check("#nrq")
+    page.wait_for_timeout(200)
+    check(f"{label}: requirements can be ignored", "No DPS" not in text(), text())
+    page.uncheck("#nrq")
+    page.click("#gone")
+    check(f"{label}: the skill works after going back", dps(page) == good, dps(page))
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
-    check(f"{label}: example build shows 2,300 DPS", base == 2300, base)
+    check(f"{label}: example build shows 2,883 DPS", base == 2883, base)
 
     create(page, BOW)
     bow = dps(page)
@@ -164,6 +185,7 @@ def run(browser, url, label):
 
     sets(page, label)
     unequip(page, label)
+    needs(page, label)
 
     create(page, "Rarity: Rare\nTest Gem\nEmerald\n3% increased Attack Speed")
     check(f"{label}: a jewel can be created", not page.locator("#mk").evaluate("e => e.open"))
