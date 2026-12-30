@@ -97,6 +97,29 @@ def sets(page, label):
     page.click('[data-tab="gear"]')
 
 
+def unequip(page, label):
+    """Empties the helmet slot, keeps it empty over a refresh, then puts the helmet back."""
+    page.click('[data-slot="Helmet"]')
+    name = page.inner_text('[data-slot="Helmet"] b')
+    pool = page.inner_text("#bH")
+    page.click("#goff")
+    page.wait_for_timeout(200)
+    slot = lambda: page.inner_text('[data-slot="Helmet"] b')
+    check(f"{label}: unequip empties the slot", slot() == "Empty" and page.locator("#goff").count() == 0, slot())
+    check(f"{label}: unequip changes the hit pool", page.inner_text("#bH") != pool, page.inner_text("#bH"))
+    page.click("#gdf")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector(".wsb")
+    page.wait_for_timeout(600)
+    check(f"{label}: an empty default survives a refresh", slot() == "Empty", slot())
+    page.click('[data-slot="Helmet"]')
+    page.locator("#gr .it[data-i]").first.click()
+    page.wait_for_timeout(200)
+    page.click("#gdf")
+    check(f"{label}: the item can be put on again", slot() == name, slot())
+    page.click('[data-slot="Weapon 1"]')
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
@@ -140,6 +163,7 @@ def run(browser, url, label):
     check(f"{label}: a bad code is refused with a message", page.text_content("#perr") != "")
 
     sets(page, label)
+    unequip(page, label)
 
     create(page, "Rarity: Rare\nTest Gem\nEmerald\n3% increased Attack Speed")
     check(f"{label}: a jewel can be created", not page.locator("#mk").evaluate("e => e.open"))
