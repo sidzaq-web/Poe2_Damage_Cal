@@ -29,7 +29,7 @@ This puts every script and data file into `PoE2-damage-calculator.html`. It need
     playwright install chromium
     python tests/test_app.py
 
-This rebuilds the single-file app and checks both versions in a real browser: loading, creating items, runes, jewels, saving, exporting and the phone layout. Push only when it says "All checks passed."
+This rebuilds the single-file app and checks both versions in a real browser: loading, creating items, weapon sets, buffs, runes, jewels, saving, exporting and the phone layout. Push only when it says "All checks passed."
 
 ## Files in src
 
@@ -38,6 +38,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `index.html` | Page layout, styles, the damage formula (`calc`) and the calculator section |
 | `pob.js` | Reads Path of Building codes, items and modifiers, works out defences, compares and exports builds |
 | `gear.js` | Gear slots, the change panel, the item box, defaults, delete and undo |
+| `sets.js` | Weapon set tabs and the Buffs tab |
 | `create.js` | The "Create Custom Item from Text" window and paste anywhere |
 | `runes.js` | Rune sockets and the rune picker |
 | `jewels.js` | The jewel builder |
@@ -48,6 +49,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `art.js` | Weapon drawings and item type icons |
 | `data.json` | Skills, supports, weapon bases and passive damage lines |
 | `gear.json` | Item bases and uniques |
+| `buffs.json` | Buffs, curses, marks and banners with their values per level |
 | `runes.json`, `jewels.json`, `skills.json`, `tree.json` | Runes, jewel modifiers, granted skills and the passive tree |
 | `example.txt` | The example build |
 | `pob-license.txt` | Licence of Path of Building Community |

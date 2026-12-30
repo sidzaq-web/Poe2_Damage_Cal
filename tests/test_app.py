@@ -59,6 +59,44 @@ def create(page, text):
     page.wait_for_timeout(150)
 
 
+def set_dps(page, n):
+    text = page.inner_text(f'.wsb[data-ws="{n}"] > b').replace(",", "")
+    return float(text.split()[0]) if text[0].isdigit() else 0
+
+
+def sets(page, label):
+    """Weapon sets and buffs. Starts and ends on weapon set 1 with only set 1 filled."""
+    one = set_dps(page, 1)
+    page.click('[data-ws="2"]')
+    create(page, "Big Bow\nGemini Bow\nQuality: 20\nAdds 300 to 400 Physical Damage\n200% increased Physical Damage")
+    two = set_dps(page, 2)
+    check(f"{label}: a weapon in set 2 has its own DPS", two > one == set_dps(page, 1), f"{one} and {two}")
+    check(f"{label}: the bar follows the set on screen", dps(page) == two, dps(page))
+    page.click('[data-ws="1"]')
+    check(f"{label}: set 1 keeps its weapon", dps(page) == one, dps(page))
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector(".wsb")
+    page.wait_for_timeout(600)
+    first = page.locator(".wsb").first
+    check(f"{label}: the highest DPS set opens first", first.get_attribute("data-ws") == "2" == page.get_attribute('.wsb[aria-pressed="true"]', "data-ws"))
+
+    # A curse cast from set 2 gets its level from the weapon in set 2.
+    page.click('[data-slot="Weapon 1"]')
+    create(page, "Curse Wand\nWithered Wand\n+5 to Level of all Spell Skills")
+    page.click('[data-ws="1"]')
+    page.click('[data-tab="buffs"]')
+    page.select_option("#bfq", "Elemental Weakness")
+    page.click("#bfa")
+    page.wait_for_timeout(200)
+    check(f"{label}: a buff from set 2 raises set 1 DPS", dps(page) > one, dps(page))
+    check(f"{label}: the buff uses set 2's level", "Level 25" in page.inner_text(".bf"), page.inner_text(".bf")[:80])
+    page.uncheck('.bf input[type="checkbox"]')
+    page.wait_for_timeout(200)
+    check(f"{label}: switching the buff off removes it", dps(page) == one, dps(page))
+    page.click("#bfr")
+    page.click('[data-tab="gear"]')
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
@@ -100,6 +138,8 @@ def run(browser, url, label):
     page.click("#pgo")
     page.wait_for_timeout(300)
     check(f"{label}: a bad code is refused with a message", page.text_content("#perr") != "")
+
+    sets(page, label)
 
     create(page, "Rarity: Rare\nTest Gem\nEmerald\n3% increased Attack Speed")
     check(f"{label}: a jewel can be created", not page.locator("#mk").evaluate("e => e.open"))
