@@ -145,6 +145,8 @@ def who(page, label):
     page.click('[data-tab="skills"]')
     gems = page.inner_text(".gmg")
     check(f"{label}: the skill list shows skills and supports", "Lightning Arrow" in gems and "Elemental Armament I" in gems and page.locator(".gm .gi").count() >= 2, gems)
+    chips = page.locator(".gm .wsc").first.inner_text()
+    check(f"{label}: skills say which weapon set they work in", "Weapon set 1" in chips, chips)
     page.click('[data-tab="gear"]')
     line = page.inner_text(".who")
     check(f"{label}: level and class are shown", line == "Level 90 Ranger" and page.locator("#pnm").count() == 0, line)
