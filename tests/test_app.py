@@ -141,6 +141,23 @@ def needs(page, label):
     check(f"{label}: the skill works after going back", dps(page) == good, dps(page))
 
 
+def who(page, label):
+    """Level and class come from the build. The name is typed once and remembered."""
+    line = page.inner_text(".who")
+    check(f"{label}: level and class are shown", "Level 90 Ranger" in line, line)
+    # The example has a fixed name, so load it as a build of your own.
+    code = page.evaluate("fetch('example.txt').then(r => r.text())")
+    page.fill("#pcode", code)
+    page.click("#pgo")
+    page.wait_for_timeout(1500)
+    page.fill("#pnm", "Test Archer")
+    page.press("#pnm", "Enter")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#pnm")
+    page.wait_for_timeout(600)
+    check(f"{label}: the character name is remembered", page.input_value("#pnm") == "Test Archer", page.input_value("#pnm"))
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
@@ -186,6 +203,7 @@ def run(browser, url, label):
     sets(page, label)
     unequip(page, label)
     needs(page, label)
+    who(page, label)
 
     create(page, "Rarity: Rare\nTest Gem\nEmerald\n3% increased Attack Speed")
     check(f"{label}: a jewel can be created", not page.locator("#mk").evaluate("e => e.open"))
