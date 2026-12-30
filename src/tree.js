@@ -86,5 +86,8 @@ function graph(){N=new Map();E=new Map();L=[];M=[];for(const[id,n]of T){if(n.k==
 let T;
 async function set(c,r,saved){await Skill.load();T=await PoB.tree();ch=c;run=r;was=new Set(ch.all);cur=new Set(saved?.nodes||ch.all);attr={...(saved?.attr||ch.attr)};vars={...(saved?.vars||ch.vars)};wsn={...(saved?.wsn||ch.wsn)};asc=saved?.asc||ch.asc;hist=[];sel=null;graph();spread();
  $('tas').innerHTML=(ch.asc==='None'||!ch.asc?`<option value="${X.esc(ch.asc)}">None yet</option>`:'')+T.asc.filter(a=>a.cls===ch.cls).map(a=>`<option value="${X.esc(a.n)}">${X.esc(a.n)}${a.n===ch.asc?' (yours)':''}</option>`).join('');$('tas').value=asc;
- const k={str:0,dex:0,int:0};Object.values(ch.attr).forEach(v=>k[v]++);pick=Object.keys(k).sort((a,b)=>k[b]-k[a])[0];$('tpk').value=pick;$('tsec').hidden=!was.size;size();fit([...cur].filter(i=>!N.get(i)?.a));find();panel();rank()}
-return{init,set,reset,rank:()=>{if(ch){draw();panel();soon()}}}})();
+ const k={str:0,dex:0,int:0};Object.values(ch.attr).forEach(v=>k[v]++);pick=Object.keys(k).sort((a,b)=>k[b]-k[a])[0];$('tpk').value=pick;find();fitted=false;if(seen())show();else W=0}
+// The tree lives in a tab. It is only measured, drawn and ranked while that tab is open.
+let fitted=false;const seen=()=>!$('tsec').hidden;
+function show(){if(!ch)return;size();if(!fitted){fitted=true;fit([...cur].filter(i=>!N.get(i)?.a))}draw();panel();soon()}
+return{init,set,reset,show,rank:()=>{if(ch&&seen()){draw();panel();soon()}}}})();

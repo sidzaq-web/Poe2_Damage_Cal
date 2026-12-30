@@ -2,7 +2,7 @@
 globalThis.Sets=(()=>{
 let X;const $=i=>document.getElementById(i),pc=(a,b)=>a>0?(b/a-1)*100:0,sg=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%',cl=n=>Math.abs(n)<.05?'':n>0?'gd':'dn';
 const head=(I,view,tab,n,k)=>`<div class="wsr" role="group" aria-label="Weapon set">${I.map((s,i)=>`<button class="wsb" data-ws="${s.n}" aria-pressed="${s.n===view}"><span class="wsn">Weapon set ${s.n}${i===0&&s.ok&&I.filter(x=>x.ok).length>1?' <em>Highest DPS</em>':''}</span><b>${s.why==='Empty'?'Empty':s.dps>0?X.fmt(s.dps)+' DPS':'No DPS'}</b><span class="wsi">${s.t?Art.icon(s.t):''}<i>${X.esc(s.name||'Open it to add a weapon')}</i></span>${s.why&&s.why!=='Empty'?`<small>${X.esc(s.why)}</small>`:''}</button>`).join('')}</div>
-<div class="wtb" role="group" aria-label="View"><button data-tab="gear" aria-pressed="${tab==='gear'}">Gear</button><button data-tab="skills" aria-pressed="${tab==='skills'}">Skills${k?` (${k})`:''}</button><button data-tab="buffs" aria-pressed="${tab==='buffs'}">Buffs${n?` (${n})`:''}</button></div>`;
+<div class="wtb" role="group" aria-label="View"><button data-tab="gear" aria-pressed="${tab==='gear'}">Gear</button><button data-tab="skills" aria-pressed="${tab==='skills'}">Skills${k?` (${k})`:''}</button><button data-tab="tree" aria-pressed="${tab==='tree'}">Passive tree</button><button data-tab="buffs" aria-pressed="${tab==='buffs'}">Buffs${n?` (${n})`:''}</button></div>`;
 // The character's level and class, from the build code.
 const who=(lvl,cls,asc)=>`<p class="who">Level <b>${X.esc(lvl)}</b> ${X.esc(cls)}${asc&&asc!=='None'&&asc!==cls?`, <b>${X.esc(asc)}</b>`:''}</p>`;
 // Skills that go off when you are hit: damage each time, times how often you are hit.

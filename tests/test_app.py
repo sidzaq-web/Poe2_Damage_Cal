@@ -47,7 +47,7 @@ def open_app(browser, url, width=1280):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#trk .it", timeout=20000)
+    page.wait_for_selector(".wsb", timeout=20000)
     return page, errors
 
 
@@ -172,6 +172,27 @@ def when_hit(page, label):
     check(f"{label}: the hit rate can be typed", abs(dps(page) / (hit * 10) - 1) < 0.01, dps(page))
 
 
+def tree(page, label):
+    """The passive tree has its own tab. Removing a passive there must move the numbers."""
+    check(f"{label}: the tree is hidden on the Gear tab", not page.is_visible("#tcv"))
+    page.click('[data-tab="tree"]')
+    page.wait_for_selector("#trk .it")
+    box = page.locator("#tcv").bounding_box()
+    check(f"{label}: the tree opens in its own tab", box and box["width"] > 200 and "passive points used" in page.inner_text("#tpt"), box)
+    before = dps(page)
+    page.select_option("#tmd", "rem")
+    page.wait_for_timeout(400)
+    page.locator("#trk .it[data-n]").first.click()
+    page.click("#tgo")
+    page.wait_for_timeout(400)
+    changed = "with your changes" in page.inner_text("#bar")
+    check(f"{label}: the tree stays open after a change", changed and page.is_visible("#tcv"), page.inner_text("#bar"))
+    page.click("#tun")
+    page.wait_for_timeout(300)
+    check(f"{label}: undo puts the passive back", dps(page) == before, dps(page))
+    page.click('[data-tab="gear"]')
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
@@ -216,6 +237,7 @@ def run(browser, url, label):
     page.wait_for_timeout(300)
     check(f"{label}: a bad code is refused with a message", page.text_content("#perr") != "")
 
+    tree(page, label)
     sets(page, label)
     unequip(page, label)
     needs(page, label)
