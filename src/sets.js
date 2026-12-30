@@ -3,8 +3,8 @@ globalThis.Sets=(()=>{
 let X;const $=i=>document.getElementById(i),pc=(a,b)=>a>0?(b/a-1)*100:0,sg=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%',cl=n=>Math.abs(n)<.05?'':n>0?'gd':'dn';
 const head=(I,view,tab,n)=>`<div class="wsr" role="group" aria-label="Weapon set">${I.map((s,i)=>`<button class="wsb" data-ws="${s.n}" aria-pressed="${s.n===view}"><span class="wsn">Weapon set ${s.n}${i===0&&s.ok&&I.filter(x=>x.ok).length>1?' <em>Highest DPS</em>':''}</span><b>${s.why==='Empty'?'Empty':s.dps>0?X.fmt(s.dps)+' DPS':'No DPS'}</b><span class="wsi">${s.t?Art.icon(s.t):''}<i>${X.esc(s.name||'Open it to add a weapon')}</i></span>${s.why&&s.why!=='Empty'?`<small>${X.esc(s.why)}</small>`:''}</button>`).join('')}</div>
 <div class="wtb" role="group" aria-label="View"><button data-tab="gear" aria-pressed="${tab==='gear'}">Gear</button><button data-tab="buffs" aria-pressed="${tab==='buffs'}">Buffs${n?` (${n})`:''}</button></div>`;
-// The character: name, level and class. Build codes do not hold the name, so it can be typed here.
-const who=(name,lvl,cls,asc)=>`<div class="who"><input id="pnm" maxlength="40" value="${X.esc(name)}" placeholder="Add character name" aria-label="Character name" autocomplete="off" spellcheck="false"><p>Level <b>${X.esc(lvl)}</b> ${X.esc(cls)}${asc&&asc!=='None'&&asc!==cls?`, <b>${X.esc(asc)}</b>`:''}</p></div>`;
+// The character's level and class, from the build code.
+const who=(lvl,cls,asc)=>`<p class="who">Level <b>${X.esc(lvl)}</b> ${X.esc(cls)}${asc&&asc!=='None'&&asc!==cls?`, <b>${X.esc(asc)}</b>`:''}</p>`;
 // What the skill needs, and what is stopping it.
 function req(c,norq,skill,view){const q=c.rq;if(!q)return'';const A=['Strength','Dexterity','Intelligence'].map((n,i)=>q.need[i]>0?`<span class="${q.attr[i]!=null&&q.attr[i]<q.need[i]?'nr':''}">${n} <b>${q.attr[i]??'?'}</b> of ${q.need[i]} needed</span>`:'').filter(Boolean),stop=q.stop,rest=q.bad.flatMap(b=>b.m).filter(m=>!stop.includes(m));
  if(!stop.length&&!rest.length)return`<p class="rqo">${q.wt?`<span>${X.esc(skill)} works with ${q.wt.length>5?'most martial weapons':X.esc(q.wt.join(', '))}</span>`:''}${A.join('')}</p>`;

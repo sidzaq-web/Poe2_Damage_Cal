@@ -142,20 +142,8 @@ def needs(page, label):
 
 
 def who(page, label):
-    """Level and class come from the build. The name is typed once and remembered."""
     line = page.inner_text(".who")
-    check(f"{label}: level and class are shown", "Level 90 Ranger" in line, line)
-    # The example has a fixed name, so load it as a build of your own.
-    code = page.evaluate("fetch('example.txt').then(r => r.text())")
-    page.fill("#pcode", code)
-    page.click("#pgo")
-    page.wait_for_timeout(1500)
-    page.fill("#pnm", "Test Archer")
-    page.press("#pnm", "Enter")
-    page.reload(wait_until="domcontentloaded")
-    page.wait_for_selector("#pnm")
-    page.wait_for_timeout(600)
-    check(f"{label}: the character name is remembered", page.input_value("#pnm") == "Test Archer", page.input_value("#pnm"))
+    check(f"{label}: level and class are shown", line == "Level 90 Ranger" and page.locator("#pnm").count() == 0, line)
 
 
 def run(browser, url, label):
