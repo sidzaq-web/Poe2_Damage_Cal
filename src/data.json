@@ -3385,5 +3385,6 @@
 {"k":"n","id":65413,"n":"Spell Critical Damage","s":["20% increased Critical Spell Damage Bonus"]},
 {"k":"n","id":65424,"n":"Dual Wielding Damage","s":["10% increased Attack Damage while Dual Wielding"]},
 {"k":"n","id":65439,"n":"Banner Aura Effect","s":["Banner Skills have 12% increased Aura Magnitudes"]},
-{"k":"n","id":65509,"n":"Armour Applies to Elemental Damage and Energy Shield Delay","s":["+5% of Armour also applies to Elemental Damage"]}
+{"k":"n","id":65509,"n":"Armour Applies to Elemental Damage and Energy Shield Delay","s":["+5% of Armour also applies to Elemental Damage"]},
+{"wt":["One Hand Mace","One Hand Sword","Bow","Crossbow","Claw","Dagger","Spear","Flail","Talisman","Two Hand Sword","Quarterstaff","Two Hand Mace","One Hand Axe","Two Hand Axe","None"],"k":"s","id":"ShadowIllusionPlayer","n":"Shadow Illusion","c":1,"sp":0,"at":0,"tg":["area","attack","buff","duration","grants_active_skill","persistent","trigger","triggered"],"p":[{"f":["area"],"l":"Explosion","a":1,"cr":0,"m":[3.5,3.85,4.24,4.63,5.01,5.41,5.81,6.19,6.54,6.92,7.32,7.75,8.22,8.72,9.26,9.85,10.47,11.15,11.89,12.68,13.52,14.42,15.38,16.41,17.5,18.67,19.91,21.24,22.65,24.16,25.77,27.49,29.32,31.27,33.35,35.58,37.95,40.47,43.17,46.05]}]}
 ]

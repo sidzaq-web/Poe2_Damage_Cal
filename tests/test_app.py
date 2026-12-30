@@ -152,6 +152,25 @@ def who(page, label):
     check(f"{label}: level and class are shown", line == "Level 90 Ranger" and page.locator("#pnm").count() == 0, line)
 
 
+def when_hit(page, label):
+    """Shadow Illusion has no attack speed: its DPS is damage per explosion times hits taken."""
+    page.fill("#pcode", (ROOT / "tests" / "gloomform.txt").read_text())
+    page.click("#pgo")
+    page.wait_for_timeout(1800)
+    chosen = page.locator("#psk option:checked").inner_text()
+    check(f"{label}: Shadow Illusion is picked for a sprinting build", "Shadow Illusion" in chosen, chosen)
+    page.check("#nrq")
+    page.wait_for_timeout(200)
+    hit = int(page.locator(".tre b").first.inner_text().replace(",", ""))
+    rate = float(page.input_value("#trh"))
+    check(f"{label}: hits per second follow cooldown recovery", abs(rate - 4.29) < 0.02, rate)
+    check(f"{label}: DPS is damage per explosion times hits", abs(dps(page) / (hit * 30 / 7) - 1) < 0.01, f"{hit} x {rate}, {dps(page)}")
+    page.fill("#trh", "10")
+    page.press("#trh", "Enter")
+    page.wait_for_timeout(200)
+    check(f"{label}: the hit rate can be typed", abs(dps(page) / (hit * 10) - 1) < 0.01, dps(page))
+
+
 def run(browser, url, label):
     page, errors = open_app(browser, url)
     base = dps(page)
@@ -198,6 +217,7 @@ def run(browser, url, label):
     unequip(page, label)
     needs(page, label)
     who(page, label)
+    when_hit(page, label)
 
     create(page, "Rarity: Rare\nTest Gem\nEmerald\n3% increased Attack Speed")
     check(f"{label}: a jewel can be created", not page.locator("#mk").evaluate("e => e.open"))
