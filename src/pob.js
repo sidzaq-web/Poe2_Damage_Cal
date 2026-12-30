@@ -111,7 +111,7 @@ async function parse(code){await Promise.all([data(),tree()]);const src=await de
    if(L.length&&src!=='Default Attack')o.groups.push({gi,gems:[...L.filter(x=>!x.sup),...L.filter(x=>x.sup)],sets,on:A(g,'enabled')!=='false',main:gi===main,item:/^Item:/.test(src)?A(g,'slot').replace(/ (Swap|Set 3)$/,''):'',node:(src.match(/^Tree:(\d+)/)||[])[1]||''})}const gems=kids(g,'Gem').filter(x=>A(x,'enabled')!=='false').map(x=>({id:A(x,'skillId'),n:A(x,'nameSpec'),rl:+A(x,'level')||1,lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,cor:A(x,'corrupted')==='true',set:+A(x,'statSetIndex')||1}));
   if(A(g,'enabled')!=='false')gems.forEach(x=>{const S=RQ.s[x.n];if(S&&!RQ.g[x.id])o.rq.push({s:S,slot:/^Item:/.test(A(g,'source'))&&!WSLOT.test(A(g,'slot'))?A(g,'slot'):''});else if(RQ.g[x.id]&&!A(g,'source'))o.rq.push({n:x.n,g:RQ.g[x.id],lv:x.rl,tg:(D.s[x.id]||D.sn[x.n])?.tg||BF.get(x.n)?.t||[]})});
   const sup=gems.filter(x=>D.u[x.id]||!D.s[x.id]&&D.un[x.n]).map(x=>D.u[x.id]||D.un[x.n]),act=gems.filter(x=>D.s[x.id]||D.sn[x.n]&&!D.un[x.n]);
-  if(A(g,'enabled')!=='false')gems.forEach((x,j)=>{o.gems.add(x.n);if(BF.has(x.n))o.bufs.push({key:gi+':'+j,n:x.n,by:BF.get(x.n).k==='support'?gems.find(y=>!RQ.s[y.n]&&!D.u[y.id])?.n||'':'',lv:x.lv,cor:x.cor,sup,sets,slot:/^Item:/.test(A(g,'source'))?A(g,'slot').replace(/ (Swap|Set 3)$/,''):''})});act.forEach((x,j)=>o.skills.push({...x,gi,sets,own:!A(g,'source'),d:D.s[x.id]||D.sn[x.n],sup,main:gi===main&&j===(TRIG[x.n]==='si'?+A(g,'mainActiveSkill')>2||act.length<2?0:-1:Math.max(0,(+A(g,'mainActiveSkill')||1)-1)),on:A(g,'enabled')!=='false',lab:A(g,'label')}))});
+  if(A(g,'enabled')!=='false')gems.forEach((x,j)=>{o.gems.add(x.n);if(BF.has(x.n))o.bufs.push({key:gi+':'+j,n:x.n,q:x.q,by:BF.get(x.n).k==='support'?gems.find(y=>!RQ.s[y.n]&&!D.u[y.id])?.n||'':'',lv:x.lv,cor:x.cor,sup,sets,slot:/^Item:/.test(A(g,'source'))?A(g,'slot').replace(/ (Swap|Set 3)$/,''):''})});act.forEach((x,j)=>o.skills.push({...x,gi,sets,own:!A(g,'source'),d:D.s[x.id]||D.sn[x.n],sup,main:gi===main&&j===(TRIG[x.n]==='si'?+A(g,'mainActiveSkill')>2||act.length<2?0:-1:Math.max(0,(+A(g,'mainActiveSkill')||1)-1)),on:A(g,'enabled')!=='false',lab:A(g,'label')}))});
  if(!o.skills.length)throw Error('No damage skill was found in this build. In Path of Building, add your main skill gem and export again.');
  o.skills.sort((a,b)=>b.main-a.main);return o}
 // Levels a "+N to Level of ..." line gives this skill. Path of Building matches the words against the gem's own tags.
@@ -177,7 +177,9 @@ function buffs(o,items,nodes){if(!BF||!o.sets)return[];const view=o.view||o.ws,b
   const boss=(cf.enemyIsBoss||'Pinnacle')!=='None',f=(1+mag/100)*(d.k==='curse'&&boss?.5:1),C=d.c,raw=C&&(C.v[0]==='@'?(cf['use'+C.v.slice(1)]?st[C.v.slice(1)]||0:0):typeof cf[C.v]==='number'?cf[C.v]:C.d),cnt=C?Math.max(0,Math.min(C.max,w.cnt??raw)):null,def=d.g?(cf[d.g.v]??!!d.g.d)===true||!!d.g.lo&&items.some(i=>i.lines.some(l=>/^You count as on Low Life$/i.test(l))):true,ec=+cf.elementalConfluxElement||1,
    M={n:C?Math.floor(cnt/(C.div||1)+1e-4):1,mana:Math.floor((st.Mana||0)/100),pyro:Math.floor((st.Mana||0)/100)*(cf.conditionHighMana?2:1),frenzy:cf.useFrenzyCharges&&st.FrenzyCharges!==0?1:0,endurance:cf.useEnduranceCharges&&st.EnduranceCharges!==0?1:0,ecF:ec===1?1/3:ec===4?1:0,ecC:ec===1?1/3:ec===3?1:0,ecL:ec===1?1/3:ec===2?1:0,fwi:cf.flameWallInfused?1:0};
   const lines=[];for(const[t,v,x]of d.L){const q=(x?M[x]:1)*f;if(!q)continue;const pair=t.split('{}').length>2;let i=0;lines.push(t.replace(/\{\}/g,()=>{const a=pair?v[i++]:v,z=(Array.isArray(a)?a[lv-1]:a)*q;return+(d.k==='curse'||d.k==='mark'?Math.floor(z+1e-6):z.toFixed(1))}))}
-  return{...b,d,from,at,lv,up,lines,cnt,def,on:w.on??def,cut:'',gemLv:b.lv}});
+  // Barrage: 2 repeats plus 1 per Frenzy Charge used, at half damage. Quality adds a little damage.
+  let br=null;if(d.br){br=[2+cnt,Math.min(100,50+(b.q||0)/4)];lines.push(`Bow and spear skills that can repeat hit ${br[0]} more times for ${br[1]}% damage`)}
+  return{...b,d,br,from,at,lv,up,lines,cnt,def,on:w.on??def,cut:'',gemLv:b.lv}});
  for(const n of['curse','mark'])lim[n]+=src(view).filter(([l])=>new RegExp('apply an additional '+n,'i').test(l)).length;
  [...R].sort((a,b)=>b.lv-a.lv).forEach(b=>{if(!b.on)return;if(seen[b.n]){b.cut='Your stronger '+b.n+' counts instead.';return}seen[b.n]=1});R.forEach(b=>{if(b.on&&!b.cut&&lim[b.d.k]!=null&&--lim[b.d.k]<0)b.cut=`Only one ${b.d.k} works on an enemy at a time.`});
  return R}
@@ -186,7 +188,7 @@ const live=B=>B.filter(b=>b.on&&!b.cut);
 const MOREDEF=/^([\d.]+)% more (Armour|Evasion Rating|maximum Energy Shield)$/;
 function buffDef(A,B,d){const m=L=>{const r=[1,1,1];live(L).forEach(b=>b.lines.forEach(l=>{const x=l.match(MOREDEF);if(x)r[{A:0,E:1,m:2}[x[2][0]]]*=1+x[1]/100}));return r},a=m(A),b=m(B),t=L=>live(L).flatMap(b=>b.lines);return{d:{add:[...(d?.add||[]),...t(B)],rem:[...(d?.rem||[]),...t(A)]},m:b.map((x,i)=>x/a[i])}}
 // Effects on the enemy that are not written like item modifiers.
-const FOE=/^(?:Enemy has |Hits ignore |Critical Hits against)/,onFoe=(l,S)=>{let m;if(m=l.match(/^Enemy has -([\d.]+)% to (Elemental|Chaos)/))(m[2]==='Chaos'?[4]:[1,2,3]).forEach(i=>S.res[i]-=+m[1]);else if(m=l.match(/^Enemy has ([\d.]+)% Elemental Exposure/))S.expo=Math.max(S.expo,+m[1]);else if(m=l.match(/^Hits ignore ([\d.]+)/))S.armour=Math.max(0,S.armour-m[1]);else if(m=l.match(/have \+([\d.]+)% to Critical/))S.cdA+=m[1]/Math.max(.01,1+S.cdI/100)};
+const FOE=/^(?:Bow and spear skills that can repeat |Enemy has |Hits ignore |Critical Hits against)/,onFoe=(l,S)=>{let m;if(m=l.match(/^Enemy has -([\d.]+)% to (Elemental|Chaos)/))(m[2]==='Chaos'?[4]:[1,2,3]).forEach(i=>S.res[i]-=+m[1]);else if(m=l.match(/^Enemy has ([\d.]+)% Elemental Exposure/))S.expo=Math.max(S.expo,+m[1]);else if(m=l.match(/^Hits ignore ([\d.]+)/))S.armour=Math.max(0,S.armour-m[1]);else if(m=l.match(/have \+([\d.]+)% to Critical/))S.cdA+=m[1]/Math.max(.01,1+S.cdI/100)};
 function build(o0,ix,BLANK,calc,fix){const items=mirror(xp(o0,o0.items,o0.nodes,o0.attrNow)),o={...o0,items,nodes:[...o0.nodes]};
  const F=special(o,items,o.nodes,o.attrNow||o.attr),small=x=>F.small&&TR?.get(x)?.k==='s'?F.small:0;o.items=ampItems(o.items,F.amp);
  items.forEach(it=>it.lines.forEach(l=>{const m=l.match(/^Allocates (.+)$/i);if(m){const n=Object.values(D.n).find(x=>x.n.toLowerCase()===m[1].toLowerCase());if(n&&!o.nodes.includes(String(n.id)))o.nodes.push(String(n.id))}const kx=keyst(l);if(kx&&!o.nodes.includes(kx))o.nodes.push(kx)}));
@@ -217,19 +219,21 @@ function build(o0,ix,BLANK,calc,fix){const items=mirror(xp(o0,o0.items,o0.nodes,
  const R={S,bufs:BL,trig:tr,name:d.n,part:P.l,lv,gemLv:k.lv,lvS,read,unread,notes,conds:R0.conds,main:k.main,pob:null,adj:0};
  // Skills without a rate of their own, such as Heralds, are counted as one hit.
  if(d.av&&!trig){S.rate=1;S.spd=0;S.spdM=0;if(k.main&&!(st.TotalDPS>0)&&st.AverageDamage>0)st.TotalDPS=st.AverageDamage}
+ // Some skills must be charged before they fire, counted in attack times.
+ if(d.ht)S.rate/=d.ht;
  const cool=trig||d.av?0:coolOf(d,k.sup,lines,lv),nat=S.rate*(1+S.spd/100)*(1+S.spdM/100);
- S.hits=1;const raw={cdA:S.cdA};['ig','bl','po','igM','blM','poM'].forEach(x=>raw[x]=S[x]);
+ const bar=d.br&&bon.find(b=>b.br);S.hits=(bar?1+bar.br[0]*bar.br[1]/100:1);const raw={cdA:S.cdA};['ig','bl','po','igM','blM','poM'].forEach(x=>raw[x]=S[x]);
  if(fix){S.acc=Math.min(100,fix.acc*(o.accK||1));S.spdM=fix.spdM;S.ccF=fix.ccF;S.cdA=raw.cdA+fix.cdA;for(const x in fix.d)S[x]=Math.max(0,raw[x]+fix.d[x]);if(fix.adj)S.more.push({n:'Match to Path of Building',p:fix.adj,t:'a'})}
  else if(k.main&&st.AverageDamage>0&&st.TotalDPS>0){
   S.acc=st.HitChance||100;const tie=(want,get,set)=>{for(let i=0;i<40;i++){const h=get();if(!(h>0)||Math.abs(h/want-1)<1e-9)break;set(want/h)}};
-  S.spdM=0;const r=calc(S).rate;if(r>0)S.spdM=+((st.TotalDPS/st.AverageDamage/r-1)*100).toFixed(4);
+  S.spdM=0;const r=calc(S).rate*S.hits;if(r>0)S.spdM=+((st.TotalDPS/st.AverageDamage/r-1)*100).toFixed(4);
   if(st.CritChance!=null){const w=st.CritChance-calc(S).cc*100;S.ccF=+w.toFixed(4)}
   if(st.CritMultiplier>=1){const b=(st.CritMultiplier-1)*100/(1+S.cdI/100)-100;S.cdA=+b.toFixed(4)}
   const want=st.AverageDamage/(S.acc/100);if(calc(S).hit>0){const row={n:'Match to Path of Building',p:0,t:'a'};S.more.push(row);tie(want,()=>calc(S).hit,q=>row.p=((1+row.p/100)*q-1)*100);row.p=+row.p.toFixed(4);R.adj=row.p;if(Math.abs(row.p)<.05){S.more.pop();R.adj=0}}else notes.push('Base damage could not be read for this skill.');
   ['Ignite','Bleed','Poison'].forEach((n,i)=>{const f=['ig','bl','po'][i],w=st[n+'DPS']||0;if(!(w>0)){S[f]=0;return}S[f]=100;const h=calc(S).A[i],full=h.one*h.lim;if(!(full>0))return;if(full<w){S[f+'M']=+(((100+S[f+'M'])*w/full)-100).toFixed(4)}for(let j=0;j<30;j++){const q=calc(S).A[i].dps;if(q<=w*1.000001)break;S[f]*=w/q}if(calc(S).A[i].dps<w*.999){S.poS=Math.max(1,S.poS)}S[f]=+S[f].toFixed(4)});
   R.fix={acc:S.acc,spdM:S.spdM,ccF:S.ccF,cdA:S.cdA-raw.cdA,adj:R.adj,d:{}};for(const x of['ig','bl','po','igM','blM','poM'])R.fix.d[x]=S[x]-raw[x];
   R.pob=st.TotalDPS+(st.IgniteDPS||0)+(st.BleedDPS||0)+(st.PoisonDPS||0)}
- if(cool&&1/cool<nat){const cap=fix?fix.cap!==false:!R.fix||Math.abs(st.TotalDPS/st.AverageDamage*cool-1)<.03;if(R.fix)R.fix.cap=cap;if(cap){S.rate=1/cool;S.spd=0;S.spdM=0;R.cool=cool}}
+ if(cool&&1/cool<nat){const cap=fix?fix.cap!==false:!R.fix||Math.abs(st.TotalDPS/st.AverageDamage/S.hits*cool-1)<.03;if(R.fix)R.fix.cap=cap;if(cap){S.rate=1/cool;S.spd=0;S.spdM=0;R.cool=cool}}
  if(d.av&&!trig){S.rate=1;S.spd=0;S.spdM=0;R.av=true}
  if(trig){S.rate=+tr.rate.toFixed(3);S.spd=0;S.spdM=0;R.pob=null}
  return R}

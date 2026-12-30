@@ -31,8 +31,11 @@ function gemGroups(){const glv=(id,max)=>{const lv=PoB.grantLv(id,max,+ch.lvl||1
  for(const g of L){const wt=PoB.wtOf(g.gems[0].id,g.gems[0].n),ok=n=>!wt||wp[n].some(w=>wt.includes(w.t))||wt.includes('None')&&!wp[n].some(w=>w.s==='Weapon 1'),mine=setNos().filter(n=>g.sets.includes(n));g.use=mine.filter(ok);g.bad=mine.filter(n=>!ok(n)&&wp[n].length)}
  return L.sort((a,b)=>(b.main&&b.on||0)-(a.main&&a.on||0))}
 // Damage of every skill in the build, in every weapon set it works in. Only the main skill has a match to Path of Building.
-function runAs(i){const a=ix,b=fix;ix=i;fix=ch.skills[i].main?(ch.sets.fx??=PoB.build(ch,i,X.BLANK,X.calc).fix||null):null;try{return run(sw)}finally{ix=a;fix=b}}
-function withDps(L){for(const g of L)g.dps=[];for(const n of setNos())peek(n,()=>{for(const g of L)if(g.gi&&g.use.includes(n))g.gems.forEach(x=>{if(x.sup||!x.on)return;const i=ch.skills.findIndex(k=>k.gi===g.gi&&k.d.n===x.n);if(i<0)return;const r=runAs(i);let d=g.dps.find(y=>y.i===i);if(!d)g.dps.push(d={i,n:x.n,part:ch.skills[i].d.p[ch.skills[i].set-1]?.l||'',many:ch.skills[i].d.p.filter(Boolean).length>1,s:[]});d.s.push({n,v:r.av?r.hit*r.S.acc/100:r.tot,av:r.av,cool:r.cool,trig:r.trig?.rate,no:r.no})})});return L}
+function runAs(i,nq=norq){const a=ix,b=fix;ix=i;fix=ch.skills[i].main?(ch.sets.fx??=PoB.build(ch,i,X.BLANK,X.calc).fix||null):null;try{return run(sw,ed,force,bo,nq)}finally{ix=a;fix=b}}
+function withDps(L,nq){for(const g of L)g.dps=[];for(const n of setNos())peek(n,()=>{for(const g of L)if(g.gi&&g.use.includes(n))g.gems.forEach(x=>{if(x.sup||!x.on)return;const i=ch.skills.findIndex(k=>k.gi===g.gi&&k.d.n===x.n);if(i<0)return;const r=runAs(i,nq);let d=g.dps.find(y=>y.i===i);if(!d)g.dps.push(d={i,n:x.n,part:ch.skills[i].d.p[ch.skills[i].set-1]?.l||'',many:ch.skills[i].d.p.filter(Boolean).length>1,s:[]});d.s.push({n,v:r.av?r.hit*r.S.acc/100:r.tot,av:r.av,cool:r.cool,trig:r.trig?.rate,no:r.no})})});return L}
+// The skill with the most DPS in any weapon set. Skills that only have damage per hit cannot be ranked, so they are left out.
+// When the character cannot use anything yet, the ranking ignores missing stats.
+function best(){const pick=nq=>{let b=-1,v=0;for(const g of withDps(gemGroups().filter(g=>g.on),nq))for(const d of g.dps)for(const s of d.s)if(!s.av&&!s.no&&(s.v>v*1.0001||s.v>=v*.9999&&v>0&&ch.skills[d.i].main)){v=s.v;b=d.i}return b};let b=pick(norq);if(b<0)b=pick(true);return b}
 const setInfo=()=>setNos().map(n=>peek(n,()=>{const r=run(sw),L=['Weapon 1','Weapon 2'].map(s=>r.items.find(i=>i.slot===s)).filter(Boolean),can=ch.skills[ix].sets?.includes(n)??true;return{n,dps:r.tot,pool:r.def.pool,name:L.map(i=>i.name).join(' + '),t:L[0]&&PoB.typed(L[0]).t,ok:can&&r.tot>0,why:!L.length?'Empty':!can?'Your build does not use this skill with this set':r.no||''}})).sort((a,b)=>b.ok-a.ok||b.dps-a.dps||a.n-b.n);
 // The item box: name, then the numbers that matter, then modifiers grouped by where they come from.
 const TAG=/^(Mirrored|Corrupted|Twice Corrupted|Sanctified|Fractured Item|Unmodifiable|Split|Unidentified)$/i,DT=['Physical','Fire','Cold','Lightning','Chaos'];
@@ -108,4 +111,4 @@ async function set(c,i,f,saved){await Skill.load();await Runes.load();await Jewe
  others();go(setInfo()[0].n);tab='gear';draw();await Tree.set(ch,t=>run(sw,t),ed)}
 const setBo=b=>{bo=b;keep();draw();Tree.rank()},setHit=v=>{hit=v;keep();draw();Tree.rank()},setForce=f=>{force=f;keep();draw();Tree.rank()};
 const tree=t=>{ed=t;keep();draw()};
-return{init,set,view:()=>view,main:()=>ch?.ws,now:()=>cur,tree,force:setForce,hit:setHit,make}})();
+return{init,set,best,view:()=>view,main:()=>ch?.ws,now:()=>cur,tree,force:setForce,hit:setHit,make}})();
