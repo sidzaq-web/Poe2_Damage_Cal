@@ -284,6 +284,12 @@ def main():
         page, errors = open_app(browser, root + "src/", 390)
         width = page.evaluate("document.documentElement.scrollWidth")
         check("phone: nothing runs off the side", width <= 390, width)
+        for tab, target in (("skills", ".gmg"), ("tree", "#tcv"), ("buffs", ".bfp"), ("def", "#dkey"), ("cond", ".csec"), ("calc", "#tot"), ("gear", "#pick")):
+            page.click(f'[data-tab="{tab}"]')
+            others = [t for t in ("#dkey", "#tot", "#tcv", "#pick") if t != target and page.locator(t).count() and page.locator(t).is_visible()]
+            shown = tab == "cond" or page.locator(target).first.is_visible()
+            width = page.evaluate("document.documentElement.scrollWidth")
+            check(f"phone: the {tab} tab shows only its own section and fits", shown and not others and width <= 390, (shown, others, width))
         check("phone: no script errors", not errors, errors[:2])
         browser.close()
     server.shutdown()
