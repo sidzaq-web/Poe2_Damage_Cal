@@ -1,0 +1,12 @@
+// Defence layers: hit pool, then resistance or armour, then deflection, then evasion, for each damage type.
+globalThis.Def=(()=>{
+const $=i=>document.getElementById(i),T=['Physical','Fire','Cold','Lightning','Chaos'],SEG=['pool','mit','dfl','eva'];
+const pc=(a,b)=>a>0?(b/a-1)*100:0,sg=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%',cl=n=>Math.abs(n)<.05?'':n>0?'gd':'dn';
+let X,hit=965,A=null,B=null,ch=false;
+function draw(now,cur,changed,h){A=now?.def;B=cur?.def;ch=changed;hit=h;$('dsec').hidden=!B;if(!B)return;const f=v=>v>0?X.fmt(v):'0',L=B.layers(hit),O=A.layers(hit),mx=Math.max(...L.map(l=>l.c),...L.map(l=>l.pool),1),low=L.reduce((m,l,i)=>l.c<L[m].c?i:m,0),d=(a,b,t='%')=>ch&&Math.abs(b-a)>.05?` <small class="${cl(b-a)}">${b>a?'+':'−'}${Math.abs(b-a).toFixed(t?0:0)}${t}</small>`:'';
+ $('dkey').innerHTML=[['Hit pool',f(B.pool),'Life, energy shield and ward'],['Armour',f(B.p[0]),'Works on physical hits'],['Evade chance',Math.round(B.evade)+'%'+d(A.evade,B.evade),'Hits that miss you completely'],['Deflect chance',Math.round(B.defl)+'%'+d(A.defl,B.defl),`Deflected hits deal ${Math.round(B.prevent)}% less`]].map(([a,b,c])=>`<div><b>${b}</b>${a}<small class="dim">${c}</small></div>`).join('');
+ $('dbar').innerHTML=L.map((l,i)=>{const w=v=>Math.max(0,v)/mx*100,p=pc(O[i].c,l.c),loss=l.a<l.pool;return`<div class="dr"><div class="dh"><b style="color:var(--t${i})">${T[i]}</b><span>${i?`${Math.round(l.res)}% resistance${l.pen>.5?` (enemy ignores ${Math.round(l.pen)}%)`:''}`:`${Math.round(l.arm*100)}% blocked by armour`}${i&&l.arm>.005?`, ${Math.round(l.arm*100)}% by armour`:''}${i===low?' <em>weakest</em>':''}</span><strong>${f(l.c)}${ch&&Math.abs(p)>.05?` <small class="${cl(p)}">${sg(p)}</small>`:''}</strong></div>
+  <div class="db">${loss?`<i class="pool" style="width:${w(l.a)}%"></i><i class="los" style="width:${w(l.pool-l.a)}%" title="Lost to negative resistance"></i>`:`<i class="pool" style="width:${w(l.pool)}%"></i><i class="mit" style="width:${w(l.a-l.pool)}%"></i>`}<i class="dfl" style="width:${w(l.b-l.a)-(loss?0:0)}%"></i><i class="eva" style="width:${w(l.c-l.b)}%"></i></div>
+  <p>A ${f(hit)} hit deals <b>${f(l.take)}</b>${B.defl>0?`, or <b>${f(l.soft)}</b> if deflected`:''}. Biggest single hit you survive: <b>${f(l.max)}</b>.</p></div>`}).join('')}
+function init(x){X=x;$('dhit').addEventListener('change',e=>{const v=Math.max(1,Math.round(+e.target.value||965));e.target.value=v;X.hit(v)})}
+return{init,draw,set:v=>{$('dhit').value=v}}})();

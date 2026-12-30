@@ -1,0 +1,17 @@
+// The "Create Custom Item from Text" window.
+globalThis.Create=(()=>{
+const $=i=>document.getElementById(i),COL={Normal:'#c8c8c8',Magic:'#8d8dff',Rare:'#ffff77',Unique:'#d9793a'},HINT='Paste an item copied in game with Ctrl+C,\nor type one like this:\n\nStorm Song\nTribal Bow\nQuality: 20\nAdds 20 to 35 Cold Damage\n120% increased Physical Damage\n15% increased Attack Speed';
+let X,old=null,item=null,tm=0,seen=null;
+const sg=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%',cl=n=>Math.abs(n)<.05?'':n>0?'gd':'dn',tint=()=>$('mr').style.color=COL[$('mr').value];
+function read(){const t=$('mx').value,p=$('mp');item=null;p.className='';$('msl').hidden=true;if(!t.trim()){p.textContent='';return}
+ try{item=PoB.paste(t,$('mr').value)}catch(e){p.className='bad';p.textContent=e.message;return}
+ const M=Gear.make,S=M.slots(item),was=$('ms').value;$('ms').innerHTML=S.map(s=>`<option value="${s}">${X.esc(M.name(s))}</option>`).join('');$('ms').value=S.includes(was)?was:S.includes(M.open())?M.open():S[0]||'';$('msl').hidden=S.length<2;effect()}
+function effect(){if(!item)return;const M=Gear.make,s=$('ms').value,c=M.counted(item),k=c.filter(Boolean).length,st=M.stats(item);let h=`<p><b style="color:${COL[item.rar]}">${X.esc(item.name)}</b>, ${X.esc(item.t)}${st?'. '+X.esc(st):''}</p><p>${item.lines.length?`${k} of ${item.lines.length} modifier${item.lines.length===1?'':'s'} counted.`:'No modifiers found.'}</p>`;
+ if(s){const[d,p]=M.test(item,s);h+=`<p>In your ${X.esc(M.name(s).toLowerCase())} slot, compared with what you wear now: <b class="${cl(d)}">${sg(d)}</b> DPS, <b class="${cl(p)}">${sg(p)}</b> hit pool.</p>`}else h+=`<p>${item.t==='Jewel'?'Your passive tree has no jewel socket.':'Your current skill or weapon cannot use this.'} It will be kept under My items.</p>`;$('mp').innerHTML=h}
+function open(it,text){if(!Gear.make.ready())return;old=it?.id||null;$('mkt').textContent=it?'Edit Custom Item':'Create Custom Item from Text';$('mc').textContent=it?'Save':'Create';$('mx').value=it?it.raw:text||'';$('mr').value=it?.rar||PoB.rarityOf($('mx').value)||'Rare';seen=PoB.rarityOf($('mx').value);tint();$('ms').innerHTML='';read();Tip.hide();$('mk').showModal();$('mx').focus()}
+function done(){if(!item){read();if(!item){if(!$('mx').value.trim()){$('mp').className='bad';$('mp').textContent='Type or paste an item first.'}$('mx').focus();return}}item.id=old||Date.now().toString(36)+Math.random().toString(36).slice(2,6);item.raw=$('mx').value.slice(0,6000);const s=$('ms').value;$('mk').close();Gear.make.save(item,s||null,old)}
+const isBuild=t=>/^\s*(?:e[A-Za-z0-9\-_+/=\s]{800,}|<(?:\?xml|PathOfBuilding)[\s\S]*)$/.test(t);
+function init(x){X=x;$('mx').placeholder=HINT;$('mx').addEventListener('input',e=>{const r=PoB.rarityOf(e.target.value);if(r&&r!==seen){$('mr').value=r;tint()}seen=r;clearTimeout(tm);tm=setTimeout(read,150)});$('mr').addEventListener('change',()=>{tint();read()});$('ms').addEventListener('change',effect);$('mc').addEventListener('click',()=>{clearTimeout(tm);read();done()});$('mq').addEventListener('click',()=>$('mk').close());
+ // Pasting an item anywhere on the page opens this window with it.
+ addEventListener('paste',e=>{if($('mk').open||e.target.closest?.('input,textarea'))return;const t=e.clipboardData?.getData('text')||'';if(/^\s*(Item Class|Rarity):/i.test(t)){e.preventDefault();open(null,t)}else if(isBuild(t)||/^\s*(?:https?:\/\/)?(?:www\.)?poe2?\.ninja\/\S+\s*$/i.test(t)){e.preventDefault();X.build(t)}})}
+return{init,open,isBuild}})();
