@@ -23,6 +23,14 @@ After changing anything in `src`, run:
 
 This puts every script and data file into `PoE2-damage-calculator.html`. It needs Python 3 and nothing else.
 
+## Test before pushing
+
+    pip install playwright
+    playwright install chromium
+    python tests/test_app.py
+
+This rebuilds the single-file app and checks both versions in a real browser: loading, creating items, runes, jewels, saving, exporting and the phone layout. Push only when it says "All checks passed."
+
 ## Files in src
 
 | File | What it does |
