@@ -108,10 +108,10 @@ async function parse(code){await Promise.all([data(),tree()]);const src=await de
  groups.forEach(g=>{gi++;const sets=inSets(g);
   // The gem list as it is in the build. c is the gem colour: 1 strength, 2 dexterity, 3 intelligence, 0 none.
   {const src=A(g,'source'),L=kids(g,'Gem').filter(x=>A(x,'nameSpec')).map(x=>{const n=A(x,'nameSpec'),id=A(x,'skillId'),r=RQ.g[id],sup=!r&&!D.s[id]&&(!!RQ.s[n]||!!D.u[id]||/^Support/.test(id));return{n,id,sup,on:A(x,'enabled')!=='false',lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,c:sup?RQ.s[n]||0:r?r.indexOf(Math.max(...r))+1:0}});
-   if(L.length&&src!=='Default Attack')o.groups.push({gems:[...L.filter(x=>!x.sup),...L.filter(x=>x.sup)],sets,on:A(g,'enabled')!=='false',main:gi===main,item:/^Item:/.test(src)?A(g,'slot').replace(/ (Swap|Set 3)$/,''):'',node:(src.match(/^Tree:(\d+)/)||[])[1]||''})}const gems=kids(g,'Gem').filter(x=>A(x,'enabled')!=='false').map(x=>({id:A(x,'skillId'),n:A(x,'nameSpec'),rl:+A(x,'level')||1,lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,cor:A(x,'corrupted')==='true',set:+A(x,'statSetIndex')||1}));
+   if(L.length&&src!=='Default Attack')o.groups.push({gi,gems:[...L.filter(x=>!x.sup),...L.filter(x=>x.sup)],sets,on:A(g,'enabled')!=='false',main:gi===main,item:/^Item:/.test(src)?A(g,'slot').replace(/ (Swap|Set 3)$/,''):'',node:(src.match(/^Tree:(\d+)/)||[])[1]||''})}const gems=kids(g,'Gem').filter(x=>A(x,'enabled')!=='false').map(x=>({id:A(x,'skillId'),n:A(x,'nameSpec'),rl:+A(x,'level')||1,lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,cor:A(x,'corrupted')==='true',set:+A(x,'statSetIndex')||1}));
   if(A(g,'enabled')!=='false')gems.forEach(x=>{const S=RQ.s[x.n];if(S&&!RQ.g[x.id])o.rq.push({s:S,slot:/^Item:/.test(A(g,'source'))&&!WSLOT.test(A(g,'slot'))?A(g,'slot'):''});else if(RQ.g[x.id]&&!A(g,'source'))o.rq.push({n:x.n,g:RQ.g[x.id],lv:x.rl,tg:(D.s[x.id]||D.sn[x.n])?.tg||BF.get(x.n)?.t||[]})});
   const sup=gems.filter(x=>D.u[x.id]||!D.s[x.id]&&D.un[x.n]).map(x=>D.u[x.id]||D.un[x.n]),act=gems.filter(x=>D.s[x.id]||D.sn[x.n]&&!D.un[x.n]);
-  if(A(g,'enabled')!=='false')gems.forEach((x,j)=>{o.gems.add(x.n);if(BF.has(x.n))o.bufs.push({key:gi+':'+j,n:x.n,lv:x.lv,cor:x.cor,sup,sets,slot:/^Item:/.test(A(g,'source'))?A(g,'slot').replace(/ (Swap|Set 3)$/,''):''})});act.forEach((x,j)=>o.skills.push({...x,sets,own:!A(g,'source'),d:D.s[x.id]||D.sn[x.n],sup,main:gi===main&&j===(TRIG[x.n]==='si'?+A(g,'mainActiveSkill')>2||act.length<2?0:-1:Math.max(0,(+A(g,'mainActiveSkill')||1)-1)),on:A(g,'enabled')!=='false',lab:A(g,'label')}))});
+  if(A(g,'enabled')!=='false')gems.forEach((x,j)=>{o.gems.add(x.n);if(BF.has(x.n))o.bufs.push({key:gi+':'+j,n:x.n,by:BF.get(x.n).k==='support'?gems.find(y=>!RQ.s[y.n]&&!D.u[y.id])?.n||'':'',lv:x.lv,cor:x.cor,sup,sets,slot:/^Item:/.test(A(g,'source'))?A(g,'slot').replace(/ (Swap|Set 3)$/,''):''})});act.forEach((x,j)=>o.skills.push({...x,gi,sets,own:!A(g,'source'),d:D.s[x.id]||D.sn[x.n],sup,main:gi===main&&j===(TRIG[x.n]==='si'?+A(g,'mainActiveSkill')>2||act.length<2?0:-1:Math.max(0,(+A(g,'mainActiveSkill')||1)-1)),on:A(g,'enabled')!=='false',lab:A(g,'label')}))});
  if(!o.skills.length)throw Error('No damage skill was found in this build. In Path of Building, add your main skill gem and export again.');
  o.skills.sort((a,b)=>b.main-a.main);return o}
 // Levels a "+N to Level of ..." line gives this skill. Path of Building matches the words against the gem's own tags.
@@ -123,6 +123,10 @@ const SUPL={"Dialla's Desire":[1],'Fire Mastery':[1,'fire'],'Cold Mastery':[1,'c
 // Some items grant a keystone by naming it on a line of its own.
 let KS=null;const keyst=l=>{if(!TR)return;if(!KS)KS=new Map([...TR].filter(([,n])=>n.k==='k').map(([id,n])=>[n.n,id]));return KS.get(l)};
 const mirror=items=>items.map(k=>{const m=k.slot.match(/^Ring ([12])$/);if(!m||!k.lines.some(l=>/^Reflects opposite Ring/i.test(l)))return k;const b=items.find(i=>i.slot==='Ring '+(3-m[1]));return b?{...k,lines:b.lines}:k});
+// ---- Cooldowns ----
+// Supports that change a cooldown: added seconds, increased recovery, or a multiplier on recovery.
+const CDX={Hourglass:['a',10],Excise:['a',8],Execrate:['a',8],Expanse:['a',8],'Cooldown Recovery I':['i',30],'Cooldown Recovery II':['i',40],"Atziri's Impatience":['i',100],'Second Wind I':['m',.5],'Second Wind II':['m',.6],'Second Wind III':['m',.6],"Uhtred's Constellation":['m',.5]};
+function coolOf(d,sup,lines,lv){let b=(Array.isArray(d.cd)?d.cd[Math.min(40,lv)-1]:d.cd)||0,i=0,m=1;sup.forEach(u=>{const x=CDX[u.n];if(x)x[0]==='a'?b+=x[1]:x[0]==='i'?i+=x[1]:m*=x[1]});if(!b)return 0;lines.forEach(([l])=>{const x=l.match(CDL);if(x)i+=x[2].toLowerCase()==='reduced'?-x[1]:+x[1]});return Math.ceil(b/Math.max(.05,(1+i/100)*m)/.033-1e-6)*.033}
 // ---- Skills that go off when you are hit ----
 // Shadow Illusion explodes each time you are hit while sprinting. Queen's Procession hits you, and enemies, every 0.3 seconds.
 // Cooldown recovery shortens that, and the game rounds it up to whole ticks, 30 per second.
@@ -163,14 +167,14 @@ const blines=(o,id,at)=>{const k=id+'|'+o.asc+'|'+(o.vars?.[id]||'');let v=BLC.g
 function buffs(o,items,nodes){if(!BF||!o.sets)return[];const view=o.view||o.ws,bo=o.bo||{},st=o.st,cf=o.cfg,memo={},wpn=i=>/^Weapon/.test(i.slot);
  const its=n=>n===view?items:[...items.filter(i=>!wpn(i)),...(o.oth?.[n]?.items||o.sets[n]?.items||[]).filter(wpn)];
  const src=n=>{if(memo[n])return memo[n];const ns=n===view?nodes:o.oth?.[n]?.nodes||o.all.filter(x=>!o.wsn[x]||o.wsn[x]===n),L=[];its(n).forEach(i=>i.lines.forEach(l=>{if(BLN.test(l))L.push([l,i.name||i.slot])}));if(TR)ns.forEach(x=>L.push(...blines(o,x)));return memo[n]=L};
- const grants=(i,n)=>i.lines.some(l=>/^Grants Skill:/i.test(l)&&l.endsWith(n)),all=[...new Set(['1','2',...Object.keys(o.sets).filter(x=>x!=='b0')])],rec=[];
- for(const b of o.bufs)if(!b.slot||its(b.sets[0]).some(i=>i.slot===b.slot&&grants(i,b.n)))rec.push(b);
+ const grants=(i,n)=>i.lines.some(l=>/^Grants Skill:/i.test(l)&&l.endsWith(n)),all=[...new Set(['1','2',...Object.keys(o.sets).filter(x=>/^\d$/.test(x))])],rec=[];
+ for(const b of o.bufs)if(!b.slot||its(b.sets[0]).some(i=>i.slot===b.slot&&grants(i,b.by||b.n)))rec.push(b);
  for(const n of all)for(const i of its(n)){if(!wpn(i)&&n!==view)continue;for(const l of i.lines){const m=l.match(/^Grants Skill: (?:Level (\d+) )?(.+)$/i);if(!m||!BF.has(m[2])||rec.some(r=>r.n===m[2]&&r.slot===i.slot&&(!wpn(i)||r.sets[0]===n)))continue;rec.push({key:'i'+n+i.slot+m[2],n:m[2],lv:+m[1]||1,sup:[],sets:wpn(i)?[n]:all,slot:i.slot})}}
  for(const b of bo.add||[])if(BF.has(b.n))rec.push({...b,sup:[],sets:b.sets||all,mine:1});
  const seen={},lim={curse:1,mark:1},R=rec.map(b=>{const d=BF.get(b.n),w=bo[b.key]||{},from=b.sets.includes(w.from)?w.from:b.sets.includes(view)?view:b.sets[0],L=src(from),k={d:{n:b.n,tg:d.t},cor:b.cor},up=[],sl=b.sup.reduce((s,u)=>s+supLevel(u.n,k.d,b.sup.length),0),at=Object.fromEntries(b.sets.map(n=>[n,Math.min(40,src(n).reduce((s,[l])=>s+levelOf(l,k),b.lv+sl))]));let lv=b.lv,mag=0;
   for(const[l,s]of L){const n=levelOf(l,k);if(n){lv+=n;up.push([n,s])}const m=l.match(/([\d.]+)% increased/);if(m&&(d.k==='curse'&&/Curse Magnitudes$/i.test(l)||d.k==='mark'&&/Mark Skills$/i.test(l)||d.k==='banner'&&/^Banner Skills have .*Magnitudes$/i.test(l)||(d.k==='banner'||d.k==='aura')&&/^Aura Skills have .*Magnitudes$/i.test(l)||d.k==='offering'&&/^Offering Skills have .*Buff effect$/i.test(l)))mag+=+m[1]}
   b.sup.forEach(u=>{const n=supLevel(u.n,k.d,b.sup.length);if(n){lv+=n;up.push([n,u.n])}});lv=Math.min(40,lv);
-  const boss=(cf.enemyIsBoss||'Pinnacle')!=='None',f=(1+mag/100)*(d.k==='curse'&&boss?.5:1),C=d.c,raw=C&&(C.v[0]==='@'?(cf['use'+C.v.slice(1)]?st[C.v.slice(1)]||0:0):typeof cf[C.v]==='number'?cf[C.v]:C.d),cnt=C?Math.max(0,Math.min(C.max,w.cnt??raw)):null,def=d.g?(cf[d.g.v]??!!d.g.d)===true:true,ec=+cf.elementalConfluxElement||1,
+  const boss=(cf.enemyIsBoss||'Pinnacle')!=='None',f=(1+mag/100)*(d.k==='curse'&&boss?.5:1),C=d.c,raw=C&&(C.v[0]==='@'?(cf['use'+C.v.slice(1)]?st[C.v.slice(1)]||0:0):typeof cf[C.v]==='number'?cf[C.v]:C.d),cnt=C?Math.max(0,Math.min(C.max,w.cnt??raw)):null,def=d.g?(cf[d.g.v]??!!d.g.d)===true||!!d.g.lo&&items.some(i=>i.lines.some(l=>/^You count as on Low Life$/i.test(l))):true,ec=+cf.elementalConfluxElement||1,
    M={n:C?Math.floor(cnt/(C.div||1)+1e-4):1,mana:Math.floor((st.Mana||0)/100),pyro:Math.floor((st.Mana||0)/100)*(cf.conditionHighMana?2:1),frenzy:cf.useFrenzyCharges&&st.FrenzyCharges!==0?1:0,endurance:cf.useEnduranceCharges&&st.EnduranceCharges!==0?1:0,ecF:ec===1?1/3:ec===4?1:0,ecC:ec===1?1/3:ec===3?1:0,ecL:ec===1?1/3:ec===2?1:0,fwi:cf.flameWallInfused?1:0};
   const lines=[];for(const[t,v,x]of d.L){const q=(x?M[x]:1)*f;if(!q)continue;const pair=t.split('{}').length>2;let i=0;lines.push(t.replace(/\{\}/g,()=>{const a=pair?v[i++]:v,z=(Array.isArray(a)?a[lv-1]:a)*q;return+(d.k==='curse'||d.k==='mark'?Math.floor(z+1e-6):z.toFixed(1))}))}
   return{...b,d,from,at,lv,up,lines,cnt,def,on:w.on??def,cut:'',gemLv:b.lv}});
@@ -211,6 +215,9 @@ function build(o0,ix,BLANK,calc,fix){const items=mirror(xp(o0,o0.items,o0.nodes,
  k.sup.forEach(u=>{if(u.n==="Rigwald's Ferocity"){const two=(o.view||o.ws)==='2';S.spd+=two?-10:30;S.more.push({n:u.n+', weapon set '+(two?2:1),p:two?30:-15,t:'a'})}else if(u.n==="Tul's Stillness")S.gain.push({p:40,f:'2',t:4})});
  if(trig){const A=o.st.MainHandAccuracy,ee=g.enemyEvasion;S.acc=A>0&&ee>0?Math.max(5,Math.min(100,Math.round(A*(o.accK||1)*125/(A*(o.accK||1)+ee*.3)))):o.st.HitChance||100}
  const R={S,bufs:BL,trig:tr,name:d.n,part:P.l,lv,gemLv:k.lv,lvS,read,unread,notes,conds:R0.conds,main:k.main,pob:null,adj:0};
+ // Skills without a rate of their own, such as Heralds, are counted as one hit.
+ if(d.av&&!trig){S.rate=1;S.spd=0;S.spdM=0;if(k.main&&!(st.TotalDPS>0)&&st.AverageDamage>0)st.TotalDPS=st.AverageDamage}
+ const cool=trig||d.av?0:coolOf(d,k.sup,lines,lv),nat=S.rate*(1+S.spd/100)*(1+S.spdM/100);
  S.hits=1;const raw={cdA:S.cdA};['ig','bl','po','igM','blM','poM'].forEach(x=>raw[x]=S[x]);
  if(fix){S.acc=Math.min(100,fix.acc*(o.accK||1));S.spdM=fix.spdM;S.ccF=fix.ccF;S.cdA=raw.cdA+fix.cdA;for(const x in fix.d)S[x]=Math.max(0,raw[x]+fix.d[x]);if(fix.adj)S.more.push({n:'Match to Path of Building',p:fix.adj,t:'a'})}
  else if(k.main&&st.AverageDamage>0&&st.TotalDPS>0){
@@ -222,6 +229,8 @@ function build(o0,ix,BLANK,calc,fix){const items=mirror(xp(o0,o0.items,o0.nodes,
   ['Ignite','Bleed','Poison'].forEach((n,i)=>{const f=['ig','bl','po'][i],w=st[n+'DPS']||0;if(!(w>0)){S[f]=0;return}S[f]=100;const h=calc(S).A[i],full=h.one*h.lim;if(!(full>0))return;if(full<w){S[f+'M']=+(((100+S[f+'M'])*w/full)-100).toFixed(4)}for(let j=0;j<30;j++){const q=calc(S).A[i].dps;if(q<=w*1.000001)break;S[f]*=w/q}if(calc(S).A[i].dps<w*.999){S.poS=Math.max(1,S.poS)}S[f]=+S[f].toFixed(4)});
   R.fix={acc:S.acc,spdM:S.spdM,ccF:S.ccF,cdA:S.cdA-raw.cdA,adj:R.adj,d:{}};for(const x of['ig','bl','po','igM','blM','poM'])R.fix.d[x]=S[x]-raw[x];
   R.pob=st.TotalDPS+(st.IgniteDPS||0)+(st.BleedDPS||0)+(st.PoisonDPS||0)}
+ if(cool&&1/cool<nat){const cap=fix?fix.cap!==false:!R.fix||Math.abs(st.TotalDPS/st.AverageDamage*cool-1)<.03;if(R.fix)R.fix.cap=cap;if(cap){S.rate=1/cool;S.spd=0;S.spdM=0;R.cool=cool}}
+ if(d.av&&!trig){S.rate=1;S.spd=0;S.spdM=0;R.av=true}
  if(trig){S.rate=+tr.rate.toFixed(3);S.spd=0;S.spdM=0;R.pob=null}
  return R}
 // ---- Gear swaps: catalogue, pasted items and hit pool ----
@@ -377,7 +386,7 @@ function defence(o,items,d,ed){if(items)items=xp(ed?{...o,...only(ed)}:o,items,e
  return R}
 function compare(o,ix,sw,BLANK,calc,fix,ed){const w=wear(o,sw);w.items=jewelsOn(o,w.items,ed);const oo={...o,...(ed?only(ed):{}),attrNow:ed?.attr,nodes:ed?ed.nodes.filter(x=>!o.skip.has(x)):o.nodes,items:w.items};
  const B0=o.sets?(o.sets.b0??=buffs({...o,view:o.ws,oth:null,bo:null,nodes:o.nodes},o.items,o.nodes)):[],B=oo.bnow=buffs(oo,w.items,oo.nodes),q=buffDef(B0,B,treeDelta(o,ed)),D2=defence({...o,dm:q.m},w.items,q.d,ed);oo.accK=D2.accK;
- const r=build(oo,ix,BLANK,calc,fix||undefined),c=calc(r.S);const rq=needs(oo,ix,w.items,oo.nodes,D2.attr),no=!o.norq&&rq?.stop.length?rq.stop[0]:'';if(no)c.tot=c.hit=0;return{S:r.S,trig:r.trig,rq,no,bufs:B,conds:r.conds,lv:r.lv,tot:c.tot,hit:c.hit,def:D2,off:w.off,items:w.items}}
+ const r=build(oo,ix,BLANK,calc,fix||undefined),c=calc(r.S);const rq=needs(oo,ix,w.items,oo.nodes,D2.attr),no=!o.norq&&rq?.stop.length?rq.stop[0]:'';if(no)c.tot=c.hit=0;return{S:r.S,trig:r.trig,cool:r.cool,av:r.av,rq,no,bufs:B,conds:r.conds,lv:r.lv,tot:c.tot,hit:c.hit,def:D2,off:w.off,items:w.items}}
 const lineUsed=(o,l0,BLANK,l=bareJ(l0))=>!!(RADL.test(l)||SPEC.test(l)||/^You count as on Low Life$/i.test(l)||o.ctx?.k&&levelOf(l,o.ctx.k)>0||defLine(l,total([]),false)||o.ctx&&[1,3].includes(apply(l,{...o.ctx,seen:[]},JSON.parse(JSON.stringify(BLANK)),'')));
 function counted(o,ix,it,BLANK){if(!o.ctx)build(o,ix,BLANK,null,{acc:100,spdM:0,ccF:0,cdA:0,d:{}});const wep=!!it.w||/^Weapon/.test(it.slot||'')&&D.b.some(b=>it.head.includes(b.n)),arm=!!it.d?.some(x=>x>0),s=total([]),S=JSON.parse(JSON.stringify(BLANK)),c=o.ctx;return it.lines.map(bareJ).map(l=>it.t==='Jewel'&&RADL.test(l)||wep&&LOCAL.test(l)||defLine(l,s,arm)||SPEC.test(l)||/^You count as on Low Life$/i.test(l)||levelOf(l,o.skills[ix])>0||/^Allocates /i.test(l)||keyst(l)||TRIG[o.skills[ix].d.n]&&CDL.test(l)||c&&[1,3].includes(apply(l,{...c,seen:[]},S,''))?1:0)}
 // ---- Export: the loaded build with your changes, as a Path of Building 2 code ----

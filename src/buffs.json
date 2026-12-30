@@ -34,5 +34,11 @@
 {"n":"Impurity","k":"aura","t":["persistent","chaos","aura","intelligence","buff","strength"],"L":[["+{}% to Chaos Resistance",10]],"p":1},
 {"n":"Purity of Fire","k":"aura","t":["persistent","fire","aura","intelligence","buff","strength"],"L":[["+{}% to Fire Resistance",22]],"p":1},
 {"n":"Purity of Ice","k":"aura","t":["persistent","aura","cold","intelligence","buff","strength"],"L":[["+{}% to Cold Resistance",22]],"p":1},
-{"n":"Purity of Lightning","k":"aura","t":["persistent","lightning","aura","intelligence","buff","strength"],"L":[["+{}% to Lightning Resistance",22]],"p":1}
+{"n":"Purity of Lightning","k":"aura","t":["persistent","lightning","aura","intelligence","buff","strength"],"L":[["+{}% to Lightning Resistance",22]],"p":1},
+{"n":"Direstrike I","k":"support","t":[],"L":[["{}% increased Attack Damage",50]],"g":{"v":"conditionLowLife","l":"You are on Low Life","lo":1}},
+{"n":"Direstrike II","k":"support","t":[],"L":[["{}% increased Attack Damage",70]],"g":{"v":"conditionLowLife","l":"You are on Low Life","lo":1}},
+{"n":"Precision I","k":"support","t":[],"L":[["{}% increased Accuracy Rating",30]]},
+{"n":"Precision II","k":"support","t":[],"L":[["{}% increased Accuracy Rating",50]]},
+{"n":"Ice Bite I","k":"support","t":[],"L":[["Gain {}% of Damage as Extra Cold Damage",25]],"g":{"v":"conditionFrozenEnemyRecently","l":"You froze an enemy recently"}},
+{"n":"Ice Bite II","k":"support","t":[],"L":[["Gain {}% of Damage as Extra Cold Damage",30]],"g":{"v":"conditionFrozenEnemyRecently","l":"You froze an enemy recently"}}
 ]
