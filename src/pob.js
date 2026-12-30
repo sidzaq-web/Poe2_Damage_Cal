@@ -104,8 +104,11 @@ async function parse(code){await Promise.all([data(),tree()]);const src=await de
   if(A(sp,'treeVersion')&&A(sp,'treeVersion')!=='1_0')o.warn.push('This build uses an older passive tree, so some passives may be read wrongly.')}
  o.spare=o.sp();delete o.sp;o.all??=[];o.skip??=new Set();o.wsn??={};o.attr??={};o.vars??={};
  const C=one(R,'Config'),cs=pick(C,'ConfigSet',A(C,'activeConfigSet'));[...kids(cs,'Placeholder'),...kids(cs,'Input')].forEach(e=>{const n=e.getAttribute('number'),b=e.getAttribute('boolean');o.cfg[A(e,'name')]=n!=null?num(n):b!=null?b==='true':A(e,'string')});
- let gi=0;o.bufs=[];o.rq=[];
- groups.forEach(g=>{gi++;const sets=inSets(g);const gems=kids(g,'Gem').filter(x=>A(x,'enabled')!=='false').map(x=>({id:A(x,'skillId'),n:A(x,'nameSpec'),rl:+A(x,'level')||1,lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,cor:A(x,'corrupted')==='true',set:+A(x,'statSetIndex')||1}));
+ let gi=0;o.bufs=[];o.rq=[];o.groups=[];
+ groups.forEach(g=>{gi++;const sets=inSets(g);
+  // The gem list as it is in the build. c is the gem colour: 1 strength, 2 dexterity, 3 intelligence, 0 none.
+  {const src=A(g,'source'),L=kids(g,'Gem').filter(x=>A(x,'nameSpec')).map(x=>{const n=A(x,'nameSpec'),id=A(x,'skillId'),r=RQ.g[id],sup=!r&&!D.s[id]&&(!!RQ.s[n]||!!D.u[id]||/^Support/.test(id));return{n,id,sup,on:A(x,'enabled')!=='false',lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,c:sup?RQ.s[n]||0:r?r.indexOf(Math.max(...r))+1:0}});
+   if(L.length&&src!=='Default Attack')o.groups.push({gems:[...L.filter(x=>!x.sup),...L.filter(x=>x.sup)],sets,on:A(g,'enabled')!=='false',main:gi===main,item:/^Item:/.test(src)?A(g,'slot').replace(/ (Swap|Set 3)$/,''):'',node:(src.match(/^Tree:(\d+)/)||[])[1]||''})}const gems=kids(g,'Gem').filter(x=>A(x,'enabled')!=='false').map(x=>({id:A(x,'skillId'),n:A(x,'nameSpec'),rl:+A(x,'level')||1,lv:Math.max(1,(+A(x,'level')||1)+(+A(x,'corruptLevel')||0)),q:+A(x,'quality')||0,cor:A(x,'corrupted')==='true',set:+A(x,'statSetIndex')||1}));
   if(A(g,'enabled')!=='false')gems.forEach(x=>{const S=RQ.s[x.n];if(S&&!RQ.g[x.id])o.rq.push({s:S,slot:/^Item:/.test(A(g,'source'))&&!WSLOT.test(A(g,'slot'))?A(g,'slot'):''});else if(RQ.g[x.id]&&!A(g,'source'))o.rq.push({n:x.n,g:RQ.g[x.id],lv:x.rl,tg:(D.s[x.id]||D.sn[x.n])?.tg||BF.get(x.n)?.t||[]})});
   const sup=gems.filter(x=>D.u[x.id]||!D.s[x.id]&&D.un[x.n]).map(x=>D.u[x.id]||D.un[x.n]),act=gems.filter(x=>D.s[x.id]||D.sn[x.n]&&!D.un[x.n]);
   if(A(g,'enabled')!=='false')gems.forEach((x,j)=>{o.gems.add(x.n);if(BF.has(x.n))o.bufs.push({key:gi+':'+j,n:x.n,lv:x.lv,cor:x.cor,sup,sets,slot:/^Item:/.test(A(g,'source'))?A(g,'slot').replace(/ (Swap|Set 3)$/,''):''})});act.forEach((x,j)=>o.skills.push({...x,sets,own:!A(g,'source'),d:D.s[x.id]||D.sn[x.n],sup,main:gi===main&&j===Math.max(0,(+A(g,'mainActiveSkill')||1)-1),on:A(g,'enabled')!=='false',lab:A(g,'label')}))});
@@ -123,6 +126,8 @@ const mirror=items=>items.map(k=>{const m=k.slot.match(/^Ring ([12])$/);if(!m||!
 // ---- Requirements ----
 // What the skill, its supports and every item need, against the attributes and weapon the character has.
 const AN=['Strength','Dexterity','Intelligence'],RQL=/requirement/i,GLV=[0,3,6,10,14,18,22,26,31,36,41,46,52,58,64,66,72,78,84,90],gemLv=l=>GLV[Math.min(20,Math.max(1,l))-1],gemReq=(lv,m)=>{if(!m)return 0;const r=Math.round((5+(gemLv(lv)-3)*1.7)*(m/100)**.9)+4;return r<8?0:r};
+// A skill granted by an item works at the highest level your own level and attributes allow.
+const grantLv=(id,max,lvl,attr)=>{const m=RQ.g[id]||[0,0,0];for(let l=Math.min(max,40);l>1;l--)if(gemLv(l)<=lvl&&m.every((x,i)=>attr?.[i]==null||gemReq(l,x)<=attr[i]))return l;return 1};
 function itemReq(it){const c=catOf(it),b=c&&RQ.b[c.n];let r=b?[...b]:[0,0,0],inc=[0,0,0],add=[0,0,0],cv=null;for(const l of it.lines){let m;if(!RQL.test(l))continue;if(/^Has no Attribute Requirements$/i.test(l))return[0,0,0];
   if(m=l.match(/^([\d.]+)% (increased|reduced) (Attribute|Strength|Dexterity|Intelligence) Requirements?$/i)){const v=/red/i.test(m[2])?-m[1]:+m[1];AN.forEach((n,i)=>{if(/^a/i.test(m[3])||n.toLowerCase()===m[3].toLowerCase())inc[i]+=v})}
   else if(m=l.match(/^([+-]\d+) (Strength|Dexterity|Intelligence) Requirement$/i))add[AN.findIndex(n=>n.toLowerCase()===m[2].toLowerCase())]+=+m[1];
@@ -383,6 +388,6 @@ async function exportCode(o,sw,ed,r0,r1,kindsOf,alt=[]){const doc=new DOMParser(
  if(Object.keys(sw).length||ed||alt.length){const D=r1.def,st=o.st,q=r0.tot>0?r1.tot/r0.tot:1,h=r0.hit>0?r1.hit/r0.hit:1,v={Life:D.life,Armour:D.p[0],Evasion:D.p[1],EnergyShield:D.p[2],Ward:D.p[3],EvadeChance:D.evade,DeflectionRating:D.defR,DeflectChance:D.defl,AverageDamage:(st.AverageDamage||0)*h,AverageHit:(st.AverageHit||0)*h,TotalDPS:(st.TotalDPS||0)*q,CombinedDPS:(st.CombinedDPS||0)*q,Speed:(st.Speed||0)*q/h};for(const t of['Ignite','Bleed','Poison'])v[t+'DPS']=(st[t+'DPS']||0)*q;RN.forEach((n,i)=>v[n+'Resist']=D.res[i].v);['Physical',...RN].forEach((n,i)=>v[n+'MaximumHitTaken']=D.max[i]);
   kids(B,'PlayerStat').forEach(e=>{const k=at(e,'stat');if(k in v)e.setAttribute('value',+(+v[k]).toFixed(4))})}
  return encode(new XMLSerializer().serializeToString(doc))}
-return{needs,itemReq,jewelSlots,skipOf,buffNames:()=>[...BF.values()],
+return{grantLv,skillId:n=>D.sn[n]?.id,needs,itemReq,jewelSlots,skipOf,buffNames:()=>[...BF.values()],
  // How many allocated passives a radius jewel reaches from its socket.
  reach:(o,ed,slot,it)=>{const ns=ed?ed.nodes.filter(x=>!o.skip.has(x)):o.nodes,w=ns.flatMap(x=>TR.get(x)?.a?nodeInfo(o,x,ed?.attr).s:[]).reduce((s,l)=>s+ +(l.match(/^Non-Unique Time-Lost Jewels have ([\d.]+)% increased Radius/i)?.[1]||0),0),r=inRadius(slot.slice(6),ns,it,w);return[r.s.length,r.n.length]},catOf,node:x=>TR?.get(x),weapon,itemText,exportCode,rarityOf,plate,parse,build,tree,nodeInfo,nodeOf:x=>TR?.get(x),gear,fromCat,typed,paste,slotsFor,fitsSlot,wear,defence,compare,counted,lineUsed}})();
