@@ -126,6 +126,47 @@ def penetration(browser, url):
     page.close()
 
 
+def supports(browser, url):
+    """Support gems can be changed on a skill, and every number follows."""
+    page, errors = open_app(browser, url)
+    ready = "!document.querySelector('#sl').textContent.includes('Working out')"
+    start = dps(page)
+    page.click('[data-tab="skills"]')
+    page.locator("[data-se]").first.click()
+    page.wait_for_function(ready)
+    check("supports: five slots", page.locator("[data-ss]").count() == 5)
+    names = page.locator(".sds b").all_inner_texts()
+    page.locator("[data-sa]:not(:disabled)").first.click()
+    page.wait_for_function(ready)
+    better = dps(page)
+    check("supports: the best gem raises the DPS at once", better > start, (start, better))
+    gained = [float(x.rstrip("%").replace("−", "-").replace("+", "")) for x in page.locator("[data-sa]:not(:disabled) i").all_inner_texts()]
+    check("supports: the list is sorted by damage", gained == sorted(gained, reverse=True), gained[:5])
+    page.reload()
+    page.wait_for_selector(".wsb")
+    page.wait_for_timeout(600)
+    check("supports: kept after a reload", dps(page) == better, dps(page))
+    page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject() }")
+    page.click("#gexp")
+    page.wait_for_function("document.querySelector('#gxt').value")
+    code = page.input_value("#gxt")
+    page.click('[data-tab="skills"]')
+    page.locator("[data-se]").first.click()
+    page.wait_for_function(ready)
+    page.locator("[data-sx]").first.click()
+    page.wait_for_function(ready)
+    check("supports: a gem can be removed", "Empty slot" in page.locator(".sds b").all_inner_texts())
+    page.click("[data-sr]")
+    page.wait_for_function(ready)
+    check("supports: the build's own gems come back", page.locator(".sds b").all_inner_texts() == names and dps(page) == start, dps(page))
+    page.fill("#pcode", code)
+    page.click("#pgo")
+    page.wait_for_timeout(1500)
+    check("supports: the exported code has the new gem", abs(dps(page) / better - 1) < 0.001, (dps(page), better))
+    check("supports: no script errors", not errors, errors[:2])
+    page.close()
+
+
 def save_as(page, name):
     page.click("#sv")
     page.fill("#bn", name)
@@ -445,6 +486,7 @@ def main():
         run(browser, SINGLE.as_uri(), "Single file")
 
         penetration(browser, root + "src/")
+        supports(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")
         planner(browser, SINGLE.as_uri(), "Single file")

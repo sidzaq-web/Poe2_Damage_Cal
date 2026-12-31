@@ -49,6 +49,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `config.js` | Log in settings for your own website, empty by default |
 | `firebase.js` | Google log in and storage, only loaded when `config.js` is filled in |
 | `planner.js` | Saves a build for the Build Planner in the game |
+| `supports.js` | The support gem editor in the Skills tab |
 | `tip.js` | Hover boxes, Alt lock and granted skill cards |
 | `art.js` | Weapon drawings and item type icons |
 | `data.json` | Skills, supports, weapon bases and passive damage lines |
@@ -56,6 +57,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `buffs.json` | Buffs, curses, marks and banners with their values per level |
 | `req.json` | Attributes needed by skill gems, support gems and item bases |
 | `ids.json` | The game's own names for passives and gems, used by `planner.js` |
+| `supports.json` | Support gems and which skills they fit, worked out with Path of Building's rules |
 | `runes.json`, `jewels.json`, `skills.json`, `tree.json` | Runes, jewel modifiers, granted skills and the passive tree |
 | `example.txt` | The example build |
 | `pob-license.txt` | Licence of Path of Building Community |
