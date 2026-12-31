@@ -207,7 +207,7 @@ const FOE=/^(?:Bow and spear skills that can repeat |Enemy has |Hits ignore |Cri
 function build(o0,ix,BLANK,calc,fix){const own=o0;if(o0.org)o0={...o0,...o0.org};const items=mirror(xp(o0,o0.items,o0.nodes,o0.attrNow)),o={...o0,items,nodes:[...o0.nodes]};
  const F=special(o,items,o.nodes,o.attrNow||o.attr),small=x=>F.small&&TR?.get(x)?.k==='s'?F.small:0;o.items=ampItems(o.items,F.amp);
  items.forEach(it=>it.lines.forEach(l=>{const m=l.match(/^Allocates (.+)$/i);if(m){const n=Object.values(D.n).find(x=>x.n.toLowerCase()===m[1].toLowerCase());if(n&&!o.nodes.includes(String(n.id)))o.nodes.push(String(n.id))}const kx=keyst(l);if(kx&&!o.nodes.includes(kx))o.nodes.push(kx)}));
- const S=JSON.parse(JSON.stringify(BLANK)),k=o.skills[ix],d=k.d,notes=[],P=d.p[k.set-1]||d.p.find(Boolean),atk=!!P.a,n1=o.items.find(i=>i.slot==='Weapon 1'),W=n1&&weapon(n1);
+ const S=JSON.parse(JSON.stringify(BLANK)),k=o.skills[ix],d=k.d,notes=[],P=d.p[k.set-1]||d.p.find(Boolean),atk=!!P.a,n1=o.items.find(i=>i.slot==='Weapon 1'),W=n1&&!P.sh&&weapon(n1);
  S.mode=atk?'attack':'spell';Object.assign(S,{cc:0,bl:0,po:0});const tags=new Set(d.tg);tags.delete(atk?'spell':'attack');tags.add(atk?'attack':'spell');if(P.f.length)['projectile','melee','area'].forEach(x=>P.f.includes(x)?tags.add(x):tags.delete(x));
  if(W&&atk){const t=W.b.t.toLowerCase();t.split(' ').forEach(x=>tags.add(single(x)));tags.add('martial');(W.b.h?['two','two-handed']:['one','one-handed']).forEach(x=>tags.add(x));tags.add('handed')}if(tags.has('channel'))tags.add('channelling');
  const cf=o.cfg,foe=n=>!!cf['conditionEnemy'+n],w2=o.items.find(i=>i.slot==='Weapon 2'),R0={},c={atk,tags,cfg:cf,st:o.now?{...o.st,...o.now}:o.st,force:o.force,seen:[],locks:{},free:{},blank:()=>JSON.parse(JSON.stringify(BLANK)),far:(+(cf.enemyDistance??20))/10,foe,me:n=>n.toLowerCase()==='lowlife'&&!!c.locks['while on Low Life']||!!Object.entries(cf).find(([k,v])=>v===true&&k.toLowerCase()==='condition'+n.toLowerCase()),gems:o.gems,ele:['Chilled','Ignited','Shocked','Frozen','Electrocuted'].filter(foe).length,dual:!!(w2&&D.b.some(b=>w2.head.includes(b.n))),shield:!!w2&&/shield|buckler|targe/i.test(w2.head)},unread=[];let lv=k.lv;
@@ -215,7 +215,10 @@ function build(o0,ix,BLANK,calc,fix){const own=o0;if(o0.org)o0={...o0,...o0.org}
  o.nodes.forEach(id=>{const v=TR?.get(id);if(v?.vo){const x=nodeInfo(o,id);x.s.forEach(l=>lines.push([l,x.n]));return}const n=D.n[id];if(!n)return;(n.o?.[o.asc]||n.o?.[o.cls]||n.s).forEach(l=>lines.push([small(id)?grow(l,small(id)):l,n.n]))});
  const lvS=[];lines.forEach(([l,from])=>{const n=levelOf(l,k);if(n){lv+=n;lvS.push([n,from])}});k.sup.forEach(u=>{const n=supLevel(u.n,d,k.sup.length);if(n){lv+=n;lvS.push([n,u.n])}});
  lv=Math.min(40,lv);const at=a=>a[Math.min(a.length,lv)-1];
- if(atk){if(W){S.b0=W.min.slice();S.b1=W.max.slice();S.cc=P.cr||W.cc;S.rate=W.r;S.cdA=W.cd}else notes.push('No weapon was found, so base damage is empty.');S.eff=at(P.m)*100;S.spdM=d.sp||0}
+ if(atk&&P.sh){
+  // Shield skills hit with the shield: damage from the gem's level, plus some for every 15 armour or evasion on the shield.
+  const z=o.items.find(i=>i.slot==='Weapon 2'),pl=z?z.d?.some(v=>v>0)?z.d:plate(z):[0,0];S.cc=P.cr;S.rate=1000/(d.at||1000);S.eff=at(P.m)*100;S.spdM=d.sp||0;P.sh.b.forEach(([t,a,b])=>{S.b0[t]+=at(a);S.b1[t]+=at(b)});P.sh.p.forEach(([t,div,w,a,b])=>{const n=Math.floor(((w.includes('a')?pl[0]:0)+(w.includes('e')?pl[1]:0))/div);S.b0[t]+=n*at(a);S.b1[t]+=n*at(b)})}
+ else if(atk){if(W){S.b0=W.min.slice();S.b1=W.max.slice();S.cc=P.cr||W.cc;S.rate=W.r;S.cdA=W.cd}else notes.push('No weapon was found, so base damage is empty.');S.eff=at(P.m)*100;S.spdM=d.sp||0}
  else{S.cc=P.cr;S.rate=d.c?+(1/d.c).toFixed(4):1}
  if(P.d)for(const i in P.d){S.b0[i]+=at(P.d[i][0]);S.b1[i]+=at(P.d[i][1])}
  (P.cv||[]).forEach(([p,f,t])=>S.conv.push({p,f,t}));(P.gn||[]).forEach(([p,f,t])=>S.gain.push({p,f,t}));
@@ -301,7 +304,8 @@ function xp(o,items,nodes,attr){const J=items.filter(i=>/^Jewel:/.test(i.slot));
   for(const l of i.lines){let m;if(RADL.test(l))continue;if(m=l.match(/^(Small|Notable) Passive Skills in Radius also grant (.+)$/i)){const s=/small/i.test(m[1]),e=s?es+small:en,g=sc(m[2]);out.push(...rep(e?grow(g,e):g,N[s?'s':'n'].length))}else if(/ per socketed Grand Spectrum$/i.test(l))out.push(...rep(sc(bareJ(l)),gs));else out.push(sc(l))}
   const more=(L,p)=>{if(p)L.forEach(x=>nodeInfo(o,x,attr).s.forEach(l=>{if(/\d/.test(l)){const g=grow(l,Math.abs(p)-100);out.push(p>0?g:/increased/.test(g)?g.replace('increased','reduced'):g.replace(/^\+/,'-'))}}))};more(N.s,es);more(N.n,en);return{...i,lines:out,k:null}})}
 function fitsSlot(o,ix,slot,g,w1){if(/^Jewel:/.test(slot))return g.t==='Jewel';if(!slotsFor(g.t).includes(slot))return false;const P=o.skills[ix].d;
- if(slot==='Weapon 1')return !P.wt||P.wt.includes(g.t);
+ // Skills that hit with the shield work with any weapon in the main hand.
+ if(slot==='Weapon 1')return !P.wt||P.wt.includes(g.t)||P.wt.every(x=>SH.test(x));
  if(slot==='Weapon 2'){if(!w1)return SHIELD.test(g.t);if(w1.t==='Bow')return g.t==='Quiver';if(w1.h)return false;return g.t!=='Quiver'&&!g.h}return true}
 function wear(o,sw){let L=(o.wb?[...o.items.filter(i=>!/^Weapon/.test(i.slot)),...o.wb]:o.items).filter(i=>!(i.slot in sw)).map(typed);for(const s in sw)if(sw[s])L.push({...sw[s],slot:s});const a=L.find(i=>i.slot==='Weapon 1'),b=L.find(i=>i.slot==='Weapon 2');let off=null;
  if(a&&b&&('Weapon 1' in sw)&&!('Weapon 2' in sw)){const ok=a.t==='Bow'?b.t==='Quiver':!a.h&&b.t!=='Quiver';if(!ok){L=L.filter(i=>i!==b);off=b.name}}return{items:L,off}}

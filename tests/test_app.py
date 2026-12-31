@@ -183,6 +183,23 @@ def save_first(browser, url):
     page.close()
 
 
+def shield_skill(browser, url):
+    """Shield Wall works with every armoured shield, and its damage comes from the shield."""
+    page, errors = open_app(browser, url)
+    load(page, (ROOT / "tests" / "shieldwall.txt").read_text())
+    check("shield: a Tower Shield is accepted", "Shield Wall needs a" not in page.inner_text(".rq"), page.inner_text(".rq")[:200])
+    page.check("#nrq")
+    page.wait_for_timeout(300)
+    check("shield: same DPS as Path of Building (107.8)", abs(float(page.inner_text("#bar").split()[0].replace(",", "")) - 107.8) < 1, page.inner_text("#bar")[:60])
+    page.click('[data-slot="Weapon 2"]')
+    for name, base, works in (("Test Crest", "Blazon Crest Shield", True), ("Test Targe", "Hardwood Targe", True), ("Test Buckler", "Leather Buckler", False)):
+        create(page, f"{name}\n{base}\n+5 to maximum Life")
+        text = page.inner_text(".rq")
+        check(f"shield: {base} {'works' if works else 'is refused'}", ("Shield Wall needs a" not in text) == works, text[:160])
+    check("shield: no script errors", not errors, errors[:2])
+    page.close()
+
+
 def other_build(browser, url):
     """Items you added stay with their build, and can be brought back."""
     page, errors = open_app(browser, url)
@@ -571,6 +588,7 @@ def main():
         penetration(browser, root + "src/")
         supports(browser, root + "src/")
         other_build(browser, root + "src/")
+        shield_skill(browser, root + "src/")
         save_first(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")
