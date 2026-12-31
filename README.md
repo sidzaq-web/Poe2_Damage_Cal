@@ -48,12 +48,14 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `account.js` | Save build, My builds and log in |
 | `config.js` | Log in settings for your own website, empty by default |
 | `firebase.js` | Google log in and storage, only loaded when `config.js` is filled in |
+| `planner.js` | Saves a build for the Build Planner in the game |
 | `tip.js` | Hover boxes, Alt lock and granted skill cards |
 | `art.js` | Weapon drawings and item type icons |
 | `data.json` | Skills, supports, weapon bases and passive damage lines |
 | `gear.json` | Item bases and uniques |
 | `buffs.json` | Buffs, curses, marks and banners with their values per level |
 | `req.json` | Attributes needed by skill gems, support gems and item bases |
+| `ids.json` | The game's own names for passives and gems, used by `planner.js` |
 | `runes.json`, `jewels.json`, `skills.json`, `tree.json` | Runes, jewel modifiers, granted skills and the passive tree |
 | `example.txt` | The example build |
 | `pob-license.txt` | Licence of Path of Building Community |
@@ -69,6 +71,10 @@ The JSON files were made from the Path of Building 2 data for game version 1.0. 
 - **Website without log in, and the single-file app:** saved by the browser, on that computer only.
 - **Website with log in turned on:** saved in the person's own account, after they log in with Google.
 - **Inside Claude:** saved privately for the signed-in person. Visitors who may not save there use their browser instead.
+
+## Use a build in the game
+
+In the Gear tab, press "Save Build Planner file" and put the `.build` file in `Documents\My Games\Path of Exile 2\BuildPlanner`. Then pick it in the Build Planner on the passive tree. It holds the ascendancy, passives, skills and supports. Inside Claude the file comes in a `.zip`, because pages there cannot save `.build` files directly. "Save as .json" gives the same text with another ending.
 
 ## Turn on log in
 

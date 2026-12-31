@@ -8,10 +8,13 @@ Exits with 1 if anything fails.
 """
 import functools
 import http.server
+import io
+import json
 import re
 import subprocess
 import sys
 import threading
+import zipfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -74,8 +77,38 @@ FAKE_LOGIN = """export function start(config, onUser) {
 FAKE_CLAUDE = """(() => {const docs = new Map(), subs = [];
   const send = () => subs.forEach(f => f({metadata: {fromCache: false}, docs: [...docs].map(([id, d]) => ({id, data: () => d}))}));
   const db = {collection: path => (window.dbPath = path, {doc: id => ({set: async b => { docs.set(id, b); send(); }, delete: async () => { docs.delete(id); send(); }}), onSnapshot: f => { subs.push(f); setTimeout(send); }})};
-  window.claude = {use: async n => n === 'db' ? db : n === 'user' ? {id: async () => 'me1', can: async () => window.canSave ?? null} : null};
+  window.claude = {use: async n => n === 'db' ? db : n === 'downloads' ? {save: async f => { window.saved = {name: f.filename, bytes: typeof f.data === 'string' ? f.data : [...new Uint8Array(await f.data.arrayBuffer())]}; return {status: 'saved'}; }} : n === 'user' ? {id: async () => 'me1', can: async () => window.canSave ?? null} : null};
 })()"""
+
+
+PLAN_XML = """<PathOfBuilding2><Build ascendClassName="Acolyte of Chayula"/><Tree activeSpec="1"><Spec nodes="74,144,328,1347,44683">
+<WeaponSet1 nodes="144"/><WeaponSet2 nodes="328"/></Spec></Tree><Skills activeSkillSet="1"><SkillSet id="1">
+<Skill enabled="true" mainActiveSkill="1"><Gem enabled="true" gemId="Metadata/Items/Gem/SkillGemIceShot" skillId="IceShotPlayer"/>
+<Gem enabled="true" gemId="Metadata/Items/Gem/SupportGemEmbitter" skillId="SupportEmbitterPlayer"/><Gem enabled="false" gemId="Metadata/Items/Gems/SupportGemExecuteThree" skillId="x"/></Skill>
+<Skill enabled="false"><Gem enabled="true" gemId="Metadata/Items/Gem/SkillGemSnipe" skillId="SnipePlayer"/></Skill></SkillSet></Skills>
+<Items activeItemSet="1"><Item id="1">Rarity: RARE
+{enchant}Allocates Inescapable Cold
+</Item><ItemSet id="1"><Slot name="Amulet" itemId="1"/></ItemSet></Items></PathOfBuilding2>"""
+
+
+def planner(browser, url, label):
+    """The file for the Build Planner in the game."""
+    page, errors = open_app(browser, url)
+    with page.expect_download() as got:
+        page.click("#gbp")
+    text = Path(got.value.path()).read_text(encoding="utf-8")
+    plan = json.loads(text)
+    check(f"{label}: planner file ends in .build", got.value.suggested_filename.endswith(".build"), got.value.suggested_filename)
+    check(f"{label}: planner file has passives and skills", len(plan["passives"]) > 100 and plan["skills"][0]["id"].startswith("Metadata/"))
+    with page.expect_download() as got:
+        page.click("#gbj")
+    check(f"{label}: the .json file holds the same", got.value.suggested_filename.endswith(".json") and Path(got.value.path()).read_text(encoding="utf-8") == text)
+    plan = page.evaluate("x => Planner.make(x, 'T')", PLAN_XML)
+    sets = [x.get("weapon_set") for x in plan["passives"]]
+    check(f"{label}: planner weapon sets, anoint and start point", sets == [None, None, None, 1, 2], plan["passives"])
+    check(f"{label}: planner skips what is switched off", plan["ascendancy"] == "Monk3" and plan["skills"] == [{"id": "Metadata/Items/Gem/SkillGemIceShot", "support_skills": [{"id": "Metadata/Items/Gem/SupportGemEmbitter"}]}], plan["skills"])
+    check(f"{label}: planner has no script errors", not errors, errors[:2])
+    page.close()
 
 
 def save_as(page, name):
@@ -157,6 +190,12 @@ def accounts(browser, url):
     page.wait_for_selector(".wsb")
     page.wait_for_function("document.querySelector('#awho').textContent")
     check("Claude: saves to the person's private data", "in your account" in save_as(page, "Mine") and page.evaluate("window.dbPath") == "data/users/me1" and page.locator("[data-o=acct]").count() == 1)
+    page.click("#bx")
+    page.click("#gbp")
+    page.wait_for_function("window.saved")
+    saved = page.evaluate("window.saved")
+    packed = zipfile.ZipFile(io.BytesIO(bytes(saved["bytes"])))
+    check("Claude: the planner file comes in a working zip", packed.testzip() is None and packed.namelist()[0].endswith(".build") and "passives" in json.loads(packed.read(packed.namelist()[0])), saved["name"])
     context.close()
     context = browser.new_context()
     context.add_init_script(FAKE_CLAUDE + ";window.canSave=false")
@@ -391,6 +430,8 @@ def main():
         run(browser, SINGLE.as_uri(), "Single file")
 
         accounts(browser, root + "src/")
+        planner(browser, root + "src/", "Web app")
+        planner(browser, SINGLE.as_uri(), "Single file")
 
         page = browser.new_page()
         page.goto(root)
