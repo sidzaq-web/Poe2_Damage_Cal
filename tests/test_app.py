@@ -126,6 +126,63 @@ def penetration(browser, url):
     page.close()
 
 
+def load(page, code, answer="#lwr"):
+    """Load a build, and answer the question about the one on screen if it comes up."""
+    page.fill("#pcode", code)
+    page.click("#pgo")
+    page.wait_for_timeout(700)
+    asked = page.locator("#lw").is_visible()
+    if asked:
+        page.click(answer)
+    page.wait_for_timeout(1500)
+    return asked
+
+
+def save_first(browser, url):
+    """Loading a build asks before it replaces one that is not saved."""
+    page, errors = open_app(browser, url)
+    gloom = (ROOT / "tests" / "gloomform.txt").read_text().strip()
+    first = page.evaluate("JSON.parse(localStorage.getItem('poe2dmg.v1')).pob")
+    check("save first: an unchanged example does not ask", not load(page, gloom))
+    who = page.evaluate("document.querySelector('#psk').selectedOptions[0].text.split(' (')[0]")
+    asked = load(page, first, "#lwc")
+    check("save first: a build that is not saved asks", asked)
+    check("save first: Cancel keeps it", page.evaluate("document.querySelector('#psk').selectedOptions[0].text.split(' (')[0]") == who and "still here" in page.inner_text("#perr") and page.input_value("#pcode"))
+    page.click("#pgo")
+    page.wait_for_selector("#lw[open]")
+    page.fill("#lwn", "My gloom")
+    page.click("#lws")
+    page.wait_for_timeout(1500)
+    check("save first: Save and load does both", page.evaluate("document.querySelector('#psk').selectedOptions[0].text.split(' (')[0]") != who and "(1)" in page.inner_text("#mb"), page.evaluate("document.querySelector('#psk').selectedOptions[0].text.split(' (')[0]"))
+    page.click("#mb")
+    page.click("#list [data-o]")
+    page.wait_for_selector("#lw[open]")
+    page.click("#lwr")
+    page.wait_for_function("!document.querySelector('#bd').open")
+    page.wait_for_timeout(1500)
+    check("save first: opening a saved build asks too", page.evaluate("document.querySelector('#psk').selectedOptions[0].text.split(' (')[0]") == who)
+    page.reload()
+    page.wait_for_selector(".wsb")
+    page.wait_for_timeout(800)
+    page.locator(".wsb").nth(1).click()
+    page.wait_for_timeout(300)
+    check("save first: a saved build does not ask, even after a reload and only looking around", not load(page, first))
+    page.click("#mb")
+    page.click("#list [data-o]")
+    page.wait_for_selector("#lw[open]")
+    page.click("#lwr")
+    page.wait_for_timeout(1500)
+    page.click('[data-slot="Ring 1"]')
+    page.click("#goff") if page.locator("#goff").count() else create(page, "Odd Ring\nSapphire Ring\n+20 to maximum Life")
+    page.fill("#pcode", first)
+    page.click("#pgo")
+    page.wait_for_selector("#lw[open]")
+    check("save first: a changed build asks again, with its own name", page.input_value("#lwn") == "My gloom" and page.inner_text("#lws") == "Replace it and load")
+    page.click("#lwc")
+    check("save first: no script errors", not errors, errors[:2])
+    page.close()
+
+
 def other_build(browser, url):
     """Items you added stay with their build, and can be brought back."""
     page, errors = open_app(browser, url)
@@ -133,19 +190,17 @@ def other_build(browser, url):
     first = page.evaluate("JSON.parse(localStorage.getItem('poe2dmg.v1')).pob")
     row = page.locator("#gr .it[data-i]").filter(has_text="Old Test Bow")
 
-    def load(code):
-        page.fill("#pcode", code)
-        page.click("#pgo")
-        page.wait_for_timeout(1500)
+    def swap(code):
+        load(page, code)
         page.click('[data-slot="Weapon 1"]')
         page.wait_for_timeout(300)
 
-    load(first)
+    swap(first)
     create(page, "Old Test Bow\nShortbow\nAdds 5 to 9 Physical Damage")
     check("other build: the new bow is in the list", row.count() == 1)
-    load(first)
+    swap(first)
     check("other build: loading the same build keeps it", row.count() == 1)
-    load(gloom)
+    swap(gloom)
     check("other build: it is gone from another build", row.count() == 0)
     page.click("#gob")
     check("other build: one button brings it back", row.count() == 1 and page.locator("#gob").count() == 0)
@@ -186,9 +241,7 @@ def supports(browser, url):
     page.click("[data-sr]")
     page.wait_for_function(ready)
     check("supports: the build's own gems come back", page.locator(".sds b").all_inner_texts() == names and dps(page) == start, dps(page))
-    page.fill("#pcode", code)
-    page.click("#pgo")
-    page.wait_for_timeout(1500)
+    load(page, code)
     check("supports: the exported code has the new gem", abs(dps(page) / better - 1) < 0.001, (dps(page), better))
     check("supports: no script errors", not errors, errors[:2])
     page.close()
@@ -221,6 +274,8 @@ def accounts(browser, url):
     page.click("#mb")
     check("builds: the name is shown as text", page.inner_text("#list li b") == "Empty <b>slot</b>")
     page.click("#list [data-o]")
+    page.wait_for_selector("#lw[open]")
+    page.click("#lwr")
     page.wait_for_function("!document.querySelector('#bd').open")
     page.wait_for_timeout(1200)
     check("builds: opening one brings its gear and DPS back", dps(page) == changed, (dps(page), changed))
@@ -392,8 +447,7 @@ def who(page, label):
 
 def when_hit(page, label):
     """Shadow Illusion has no attack speed: its DPS is damage per explosion times hits taken."""
-    page.fill("#pcode", (ROOT / "tests" / "gloomform.txt").read_text())
-    page.click("#pgo")
+    load(page, (ROOT / "tests" / "gloomform.txt").read_text())
     page.wait_for_timeout(1800)
     chosen = page.locator("#psk option:checked").inner_text()
     check(f"{label}: Shadow Illusion is picked over the main skill", "Shadow Illusion" in chosen, chosen)
@@ -475,6 +529,8 @@ def run(browser, url, label):
     page.wait_for_function("document.querySelector('#gxt').value.length > 500")
     code = page.input_value("#gxt")
     page.evaluate(PASTE, code)
+    page.wait_for_selector("#lw[open]")
+    page.click("#lwr")
     page.wait_for_timeout(1500)
     again = dps(page)
     check(f"{label}: exported code loads with the same DPS", abs(again / runed - 1) < 0.01, f"{runed} and {again}")
@@ -515,6 +571,7 @@ def main():
         penetration(browser, root + "src/")
         supports(browser, root + "src/")
         other_build(browser, root + "src/")
+        save_first(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")
         planner(browser, SINGLE.as_uri(), "Single file")

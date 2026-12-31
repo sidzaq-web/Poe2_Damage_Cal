@@ -26,16 +26,23 @@ function draw(){const L=box(),n=(signed()?mine.length:0)+L.length;
 const say=t=>{note=t;draw()};
 async function run(f){if(busy)return;busy=true;draw();try{await f()}catch(e){note=why(e)}busy=false;draw()}
 async function put(b){await P.put(b.id,(({name,at,dps,info,body})=>({name,at,dps,info,body}))(b));mine=[b,...mine.filter(x=>x.id!==b.id)]}
+// Saves the build on screen under a name, in the account when signed in.
+async function keepAs(name){const g=await X.grab(),body=JSON.stringify(g.body),acct=signed(),old=same(home(),name),b={id:old?.id||uid(),name,at:Date.now(),dps:Number.isFinite(g.dps)?g.dps:0,info:String(g.info).slice(0,120),body};
+ if(new Blob([body]).size>MAX)throw{say:'This build is too big to save. Delete some items you do not use and try again.'};
+ if(acct)await put(b);else if(!X.setLocal([b,...box().filter(x=>x.id!==b.id)]))throw{say:'This browser blocks saving. Copy the PoB code in the Gear tab instead.'};
+ X.saved(b.id,name);draw();return(old?'Replaced ':'Saved ')+name+(acct?' in your account.':' in this browser.')}
 function save(){const name=$('bn').value.trim().slice(0,60);if(!name){say('Type a name first.');$('bn').focus();return}
- return run(async()=>{const g=await X.grab(),body=JSON.stringify(g.body),acct=signed(),old=same(home(),name),b={id:old?.id||uid(),name,at:Date.now(),dps:Number.isFinite(g.dps)?g.dps:0,info:String(g.info).slice(0,120),body};
-  if(new Blob([body]).size>MAX)throw{say:'This build is too big to save. Delete some items you do not use and try again.'};
-  if(acct)await put(b);else if(!X.setLocal([b,...box().filter(x=>x.id!==b.id)]))throw{say:'This browser blocks saving. Copy the PoB code in the Gear tab instead.'};
-  note=(old?'Replaced ':'Saved ')+name+(acct?' in your account.':' in this browser.')})}
+ return run(async()=>{note=await keepAs(name)})}
+// Asks what to do with the build on screen before another one takes its place. Gives back true to go on.
+function ask(){if($('lw').open)return Promise.resolve(false);return new Promise(done=>{const d=$('lw'),nm=$('lwn'),say=t=>$('lwm').textContent=t,label=()=>{const n=nm.value.trim(),old=n&&same(home(),n);$('lws').textContent=old?'Replace it and load':'Save and load';say(old?`You already have a build called ${old.name}. Saving replaces it.`:'')};let ok=false,work=false;
+ $('lwi').textContent=X.what();$('lwp').textContent=signed()?'It will be saved in your account.':'It will be saved in this browser.';nm.value=X.name();label();nm.oninput=label;nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('lws').click()}};
+ $('lws').onclick=async()=>{if(work)return;const n=nm.value.trim().slice(0,60);if(!n){say('Type a name first.');nm.focus();return}work=true;$('lws').disabled=true;try{await keepAs(n);ok=true}catch(e){say(why(e))}work=false;$('lws').disabled=false;if(ok)d.close()};
+ $('lwr').onclick=()=>{if(!work){ok=true;d.close()}};$('lwc').onclick=()=>{if(!work)d.close()};d.oncancel=e=>{if(work)e.preventDefault()};d.onclose=()=>done(ok);d.showModal();$('lws').focus()})}
 function show(focus){sure=null;note='';$('bn').value=X.name();draw();$('bd').showModal();if(focus){$('bn').focus();$('bn').select()}}
 const log=()=>run(async()=>{if(user){await P.logout();note='Logged out.'}else{await P.login();note=''}});
 async function click(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=w=>(w==='acct'?mine:box()).find(x=>x.id===d.id);
- if(d.o){const x=find(d.o);if(x)run(async()=>{let o;try{o=JSON.parse(x.body)}catch{throw{say:'That build is damaged and cannot be opened.'}}await X.open(o,x.name);$('bd').close();scrollTo(0,0)})}
- else if(d.rm){const k=d.rm+':'+d.id;if(sure!==k){sure=k;draw();$('list').querySelector('.rmy')?.focus();return}sure=null;const x=find(d.rm);if(x)run(async()=>{if(d.rm==='acct'){await P.del(x.id);mine=mine.filter(y=>y.id!==x.id)}else X.setLocal(box().filter(y=>y.id!==x.id));note='Deleted '+x.name+'.'})}
+ if(d.o){const x=find(d.o);if(x)run(async()=>{let o;try{o=JSON.parse(x.body)}catch{throw{say:'That build is damaged and cannot be opened.'}}await X.open(o,x.name,x.id);$('bd').close();scrollTo(0,0)})}
+ else if(d.rm){const k=d.rm+':'+d.id;if(sure!==k){sure=k;draw();$('list').querySelector('.rmy')?.focus();return}sure=null;const x=find(d.rm);if(x)run(async()=>{if(d.rm==='acct'){await P.del(x.id);X.gone(x.id);mine=mine.filter(y=>y.id!==x.id)}else{X.setLocal(box().filter(y=>y.id!==x.id));X.gone(x.id)}note='Deleted '+x.name+'.'})}
  else if(d.mv){const x=box().find(y=>y.id===d.mv);if(x)run(async()=>{const nm=same(mine,x.name)?(x.name.slice(0,48)+' (browser)'):x.name;await put({...x,id:uid(),name:nm});X.setLocal(box().filter(y=>y.id!==x.id));note='Moved '+x.name+' to your account.'})}}
 async function claude(){const c=window.claude;if(!c?.use)return false;const[db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!u)return true;const id=await u.id();if(!id||await u.can('data.write')===false)return true;
  const col=db.collection('data/users/'+id);mode='claude';user={id};loading=true;P={put:(i,b)=>col.doc(i).set(b),del:i=>col.doc(i).delete()};
@@ -46,4 +53,4 @@ async function web(){if(!window.LOGIN?.apiKey||!/^https?:$/.test(location.protoc
 function init(x){X=x;$('sv').onclick=()=>show(true);$('mb').onclick=()=>show();$('lin').onclick=()=>{if(!user)show();log()};$('blog').onclick=log;$('save').onclick=save;$('bx').onclick=()=>$('bd').close();
  $('bn').addEventListener('input',()=>{note='';draw()});$('bn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}});$('list').addEventListener('click',click);$('bd').addEventListener('click',e=>{if(e.target===$('bd'))$('bd').close()});
  draw();claude().then(c=>c||web()).catch(()=>draw())}
-return{init,draw}})();
+return{init,draw,ask}})();
