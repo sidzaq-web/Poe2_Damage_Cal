@@ -126,6 +126,33 @@ def penetration(browser, url):
     page.close()
 
 
+def other_build(browser, url):
+    """Items you added stay with their build, and can be brought back."""
+    page, errors = open_app(browser, url)
+    gloom = (ROOT / "tests" / "gloomform.txt").read_text().strip()
+    first = page.evaluate("JSON.parse(localStorage.getItem('poe2dmg.v1')).pob")
+    row = page.locator("#gr .it[data-i]").filter(has_text="Old Test Bow")
+
+    def load(code):
+        page.fill("#pcode", code)
+        page.click("#pgo")
+        page.wait_for_timeout(1500)
+        page.click('[data-slot="Weapon 1"]')
+        page.wait_for_timeout(300)
+
+    load(first)
+    create(page, "Old Test Bow\nShortbow\nAdds 5 to 9 Physical Damage")
+    check("other build: the new bow is in the list", row.count() == 1)
+    load(first)
+    check("other build: loading the same build keeps it", row.count() == 1)
+    load(gloom)
+    check("other build: it is gone from another build", row.count() == 0)
+    page.click("#gob")
+    check("other build: one button brings it back", row.count() == 1 and page.locator("#gob").count() == 0)
+    check("other build: no script errors", not errors, errors[:2])
+    page.close()
+
+
 def supports(browser, url):
     """Support gems can be changed on a skill, and every number follows."""
     page, errors = open_app(browser, url)
@@ -487,6 +514,7 @@ def main():
 
         penetration(browser, root + "src/")
         supports(browser, root + "src/")
+        other_build(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")
         planner(browser, SINGLE.as_uri(), "Single file")
