@@ -434,7 +434,7 @@ async function exportCode(o,sw,ed,r0,r1,kindsOf,alt=[],raw){const doc=new DOMPar
  if(Object.keys(sw).length||ed||alt.length||o.ge){const D=r1.def,st=o.st,q=r0.tot>0?r1.tot/r0.tot:1,h=r0.hit>0?r1.hit/r0.hit:1,v={Life:D.life,Armour:D.p[0],Evasion:D.p[1],EnergyShield:D.p[2],Ward:D.p[3],EvadeChance:D.evade,DeflectionRating:D.defR,DeflectChance:D.defl,AverageDamage:(st.AverageDamage||0)*h,AverageHit:(st.AverageHit||0)*h,TotalDPS:(st.TotalDPS||0)*q,CombinedDPS:(st.CombinedDPS||0)*q,Speed:(st.Speed||0)*q/h};for(const t of['Ignite','Bleed','Poison'])v[t+'DPS']=(st[t+'DPS']||0)*q;RN.forEach((n,i)=>v[n+'Resist']=D.res[i].v);['Physical',...RN].forEach((n,i)=>v[n+'MaximumHitTaken']=D.max[i]);
   kids(B,'PlayerStat').forEach(e=>{const k=at(e,'stat');if(k in v)e.setAttribute('value',+(+v[k]).toFixed(4))})}
  const x=new XMLSerializer().serializeToString(doc);return raw?x:encode(x)}
-return{supOf,supFor,
+return{supOf,supId:n=>SP?.s.find(x=>x.n===n)?.id,supFor,
  // The part of a support that only counts in some situation, in words.
  supWhen:id=>{const x=(D.u[id]?.m||[]).filter(m=>m[0]==='x');return x.length?`${x.map(m=>`${m[1]<0?'−':'+'}${Math.abs(m[1])}% ${m[2]==='s'?'speed':'damage'} ${m[5]}`).join(', ')}. Switch it on or off in Conditions.`:''},isTrig:n=>TRIG[n],wtOf:(id,n)=>(D.s[id]||D.sn[n])?.wt,grantLv,skillId:n=>D.sn[n]?.id,needs,itemReq,jewelSlots,skipOf,buffNames:()=>[...BF.values()],
  // How many allocated passives a radius jewel reaches from its socket.

@@ -57,6 +57,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `buffs.json` | Buffs, curses, marks and banners with their values per level |
 | `req.json` | Attributes needed by skill gems, support gems and item bases |
 | `ids.json` | The game's own names for passives and gems, used by `planner.js` |
+| `gems.json` | What every skill and support gem does, at every level |
 | `supports.json` | Support gems and which skills they fit, worked out with Path of Building's rules |
 | `runes.json`, `jewels.json`, `skills.json`, `tree.json` | Runes, jewel modifiers, granted skills and the passive tree |
 | `example.txt` | The example build |

@@ -200,6 +200,42 @@ def shield_skill(browser, url):
     page.close()
 
 
+def gem_cards(browser, url):
+    """Pointing at a gem shows what it does. A tap does the same on a phone."""
+    page, errors = open_app(browser, url)
+    page.click('[data-tab="skills"]')
+    page.wait_for_timeout(700)
+    gems = page.locator(".gm li[data-gem]")
+    texts = []
+    for i in range(gems.count()):
+        gems.nth(i).hover()
+        page.wait_for_timeout(40)
+        texts.append(page.inner_text("#tip"))
+    check("gem cards: every gem has a description", all(len(t) > 80 and "No description" not in t and "Loading" not in t for t in texts), texts[:1])
+    check("gem cards: a skill shows its numbers for its real level", "Numbers are for skill level 20" in texts[0] and "Attack damage: 250% of base" in texts[0], texts[0])
+    check("gem cards: supports say what they change", any("Support gem" in t and "Supported Skills" in t for t in texts))
+    gems.nth(0).hover()
+    page.keyboard.down("Alt")
+    page.mouse.move(5, 5)
+    check("gem cards: Alt keeps the card open", page.locator("#tip").is_visible())
+    page.keyboard.up("Alt")
+    page.locator("[data-se]").first.click()
+    page.locator("[data-sa]").first.hover()
+    page.wait_for_timeout(100)
+    check("gem cards: they work in the support list too", "Support gem" in page.inner_text("#tip"))
+    check("gem cards: no script errors", not errors, errors[:2])
+    page.close()
+    context = browser.new_context(viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(".wsb")
+    page.tap('[data-tab="skills"]')
+    page.locator(".gmn").first.tap()
+    page.wait_for_timeout(700)
+    check("gem cards: a tap opens one on a phone", page.locator("#tip").is_visible() and "Attack damage" in page.inner_text("#tip"))
+    context.close()
+
+
 def other_build(browser, url):
     """Items you added stay with their build, and can be brought back."""
     page, errors = open_app(browser, url)
@@ -589,6 +625,7 @@ def main():
         supports(browser, root + "src/")
         other_build(browser, root + "src/")
         shield_skill(browser, root + "src/")
+        gem_cards(browser, root + "src/")
         save_first(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")
