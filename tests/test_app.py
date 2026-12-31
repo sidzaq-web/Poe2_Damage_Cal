@@ -59,6 +59,121 @@ def create(page, text):
     page.wait_for_timeout(150)
 
 
+FAKE_LOGIN = """export function start(config, onUser) {
+  const key = u => 'fake-' + u, read = () => JSON.parse(localStorage.getItem(key(who)) || '{}');
+  let who = localStorage.getItem('fake-who');
+  const write = o => localStorage.setItem(key(who), JSON.stringify(o)), tell = () => onUser(who ? {id: who, name: who} : null);
+  setTimeout(tell);
+  return {
+    login: async () => { who = window.nextUser || 'ann'; localStorage.setItem('fake-who', who); tell(); },
+    logout: async () => { who = null; localStorage.removeItem('fake-who'); tell(); },
+    list: async () => Object.entries(read()).map(([id, b]) => ({...b, id})),
+    put: async (id, b) => { if (window.failPut) throw {code: 'permission-denied'}; write({...read(), [id]: b}); },
+    del: async id => { const o = read(); delete o[id]; write(o); }};
+}"""
+FAKE_CLAUDE = """(() => {const docs = new Map(), subs = [];
+  const send = () => subs.forEach(f => f({metadata: {fromCache: false}, docs: [...docs].map(([id, d]) => ({id, data: () => d}))}));
+  const db = {collection: path => (window.dbPath = path, {doc: id => ({set: async b => { docs.set(id, b); send(); }, delete: async () => { docs.delete(id); send(); }}), onSnapshot: f => { subs.push(f); setTimeout(send); }})};
+  window.claude = {use: async n => n === 'db' ? db : n === 'user' ? {id: async () => 'me1', can: async () => window.canSave ?? null} : null};
+})()"""
+
+
+def save_as(page, name):
+    page.click("#sv")
+    page.fill("#bn", name)
+    page.click("#save")
+    page.wait_for_function("!document.querySelector('#save').disabled")
+    return page.inner_text("#msg2")
+
+
+def accounts(browser, url):
+    """Saved builds and log in, with stand-ins for Google and Claude."""
+    page, errors = open_app(browser, url)
+    check("builds: no log in button when it is not set up", page.locator("#lin").is_hidden())
+    start = dps(page)
+    page.locator(".sl button").nth(1).click()
+    page.click("#goff")
+    page.wait_for_timeout(300)
+    changed = dps(page)
+    check("builds: saves in this browser", "in this browser" in save_as(page, "Empty <b>slot</b>"))
+    page.click("#bx")
+    page.click("#gback")
+    page.wait_for_timeout(300)
+    check("builds: the defaults are back before opening", dps(page) == start != changed, (start, changed))
+    page.reload()
+    page.wait_for_selector(".wsb")
+    page.click("#mb")
+    check("builds: the name is shown as text", page.inner_text("#list li b") == "Empty <b>slot</b>")
+    page.click("#list [data-o]")
+    page.wait_for_function("!document.querySelector('#bd').open")
+    page.wait_for_timeout(1200)
+    check("builds: opening one brings its gear and DPS back", dps(page) == changed, (dps(page), changed))
+    page.click("#sv")
+    check("builds: the same name says Replace", page.inner_text("#save") == "Replace")
+    page.click("#list [data-rm]")
+    check("builds: delete asks first", page.locator("#list li").count() == 1)
+    page.click("#list [data-rm]")
+    page.wait_for_timeout(100)
+    check("builds: and then deletes", page.locator("#list li").count() == 0)
+    check("builds: no script errors", not errors, errors[:2])
+    page.close()
+
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    context.route("**/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.LOGIN={apiKey:'x'}"))
+    context.route("**/firebase.js", lambda r: r.fulfill(content_type="text/javascript", body=FAKE_LOGIN))
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(".wsb")
+    page.wait_for_selector("#lin:not([hidden])")
+    save_as(page, "Before login")
+    page.click("#blog")
+    page.wait_for_selector("[data-mv]")
+    page.click("[data-mv]")
+    page.wait_for_timeout(200)
+    check("login: a browser build moves to the account", page.locator("[data-o=acct]").count() == 1 and page.locator("[data-o=local]").count() == 0)
+    check("login: saves to the account", "in your account" in save_as_open(page, "Ann build"))
+    page.evaluate("window.failPut = true")
+    check("login: a refused save is reported", "did not accept" in save_as_open(page, "Refused") and page.locator("[data-o=acct]").count() == 2)
+    page.reload()
+    page.wait_for_selector(".wsb")
+    page.click("#mb")
+    page.wait_for_selector("[data-o=acct]")
+    check("login: still there after a reload", page.locator("[data-o=acct]").count() == 2)
+    check("login: fits a phone", page.evaluate("document.documentElement.scrollWidth") <= 390)
+    page.click("#bx")
+    page.click("#lin")
+    page.wait_for_timeout(200)
+    check("login: logging out hides the builds", page.inner_text("#mb") == "My builds" and page.inner_text("#lin") == "Log in")
+    page.evaluate("window.nextUser = 'bob'")
+    page.click("#lin")
+    page.wait_for_timeout(300)
+    check("login: another person does not see them", page.locator("#list li").count() == 0 and "bob" in page.inner_text("#awho"))
+    context.close()
+
+    context = browser.new_context()
+    context.add_init_script(FAKE_CLAUDE)
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(".wsb")
+    page.wait_for_function("document.querySelector('#awho').textContent")
+    check("Claude: saves to the person's private data", "in your account" in save_as(page, "Mine") and page.evaluate("window.dbPath") == "data/users/me1" and page.locator("[data-o=acct]").count() == 1)
+    context.close()
+    context = browser.new_context()
+    context.add_init_script(FAKE_CLAUDE + ";window.canSave=false")
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(".wsb")
+    check("Claude: a visitor who may not save uses the browser", "in this browser" in save_as(page, "Visitor"))
+    context.close()
+
+
+def save_as_open(page, name):
+    page.fill("#bn", name)
+    page.click("#save")
+    page.wait_for_function("!document.querySelector('#save').disabled")
+    return page.inner_text("#msg2")
+
+
 def set_dps(page, n):
     text = page.inner_text(f'.wsb[data-ws="{n}"] > b').replace(",", "")
     return float(text.split()[0]) if text[0].isdigit() else 0
@@ -274,6 +389,8 @@ def main():
         browser = p.chromium.launch()
         run(browser, root + "src/", "Web app")
         run(browser, SINGLE.as_uri(), "Single file")
+
+        accounts(browser, root + "src/")
 
         page = browser.new_page()
         page.goto(root)

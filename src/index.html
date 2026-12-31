@@ -34,7 +34,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:5px 16px;margin:16px 0 0}dd{m
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;margin-top:10px}
 @media(max-width:680px){.res{grid-template-columns:minmax(0,1fr);gap:20px}.st{grid-template-columns:7em minmax(0,1fr) 4.4em;gap:8px;font-size:15px}}
 </style>
-<header class="band top"><h1>PoE2 damage calculator</h1><span id="ldt" role="status"></span></header>
+<header class="band top"><h1>PoE2 damage calculator</h1><div class="row acb"><span id="awho" class="dim"></span><button id="sv">Save build</button><button id="mb">My builds</button><button id="lin" hidden>Log in</button></div><span id="ldt" role="status"></span></header>
 <section class="band" id="ld" aria-labelledby="ldh"><h2 id="ldh" class="vh">Import your build</h2>
 <div class="ib"><textarea id="pcode" rows="1" aria-label="Build code or poe.ninja link" placeholder="Paste a code from poe.ninja or Path of Building" spellcheck="false" autocomplete="off"></textarea><button id="pgo" class="pri">Load</button><button id="ppa">Paste</button><button id="pfb">Open file</button><a id="njo" class="btn" target="_blank" rel="noopener" href="https://poe.ninja/poe2/builds">Open poe.ninja</a><input type="file" id="pf" accept=".xml,text/xml" hidden aria-label="Path of Building build file"></div><p id="perr" role="alert"></p>
 
@@ -142,9 +142,7 @@ summary{padding-block:9px;color:var(--acc)}
 </style>
 <section class="band up"><div class="two"><div><h2>What to upgrade next</h2><p class="dim">Total DPS gained if you add only this one line.</p><div id="ups"></div></div>
 <div><h2>Ailment damage</h2><p class="dim">Per second, once running on this enemy.</p><div id="ail"></div></div></div></section>
-<section class="band"><div class="two"><div><h2>Your builds</h2><p class="dim">Saved in this browser only. Copy the build code to move one elsewhere.</p>
-<div class="row" style="flex-wrap:nowrap"><input id="bn" placeholder="Build name" aria-label="Build name" maxlength="60"><button id="save">Save</button></div><div id="list"></div>
-<h3>Build code</h3><textarea id="code" rows="3" aria-label="Build code" placeholder="Paste a build code here"></textarea><div class="row" style="margin-top:8px"><button id="copy">Copy this build</button><button id="load">Load code</button><span id="msg" role="status"></span></div></div>
+<section class="band"><div class="two"><div><h2>Build code</h2><p class="dim">The numbers in this calculator as text. Copy it to move them elsewhere.</p><textarea id="code" rows="3" aria-label="Build code" placeholder="Paste a build code here"></textarea><div class="row" style="margin-top:8px"><button id="copy">Copy this build</button><button id="load">Load code</button><span id="msg" role="status"></span></div></div>
 <div><h2>Rules it follows</h2>
 <p>Base and added damage, then the skill's own conversion, then other conversion and gain as extra together. Increased modifiers add up. Each more modifier multiplies.</p>
 <p>Conversion above 100% of a type is scaled back to 100%. Converted damage uses only modifiers of its new type.</p>
@@ -182,7 +180,15 @@ summary{padding-block:9px;color:var(--acc)}
 @media(max-width:760px){.gs{grid-template-columns:minmax(0,1fr)}#pick,#cmpT{grid-column:1}#cmpT .two2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){.band{padding-inline:16px}h1{font-size:26px}.who{font-size:26px}#pout{grid-template-columns:minmax(0,1fr)}#pout>.g,#pout>.lvl{grid-column:1}#pout>.lvl{margin:6px 0}.ib textarea{flex-basis:100%}.ib button,.ib .btn{flex:1 1 40%;justify-content:center}.wtb{display:grid;grid-template-columns:repeat(4,auto);overflow:visible}.wtb button{padding:8px 2px;font-size:15px}.wsb{padding:10px 12px}}
 </style>
-<script src="pob.js"></script><script src="sets.js"></script><script src="gear.js"></script><script src="tip.js"></script><script src="create.js"></script><script src="runes.js"></script><script src="jewels.js"></script><script src="art.js"></script><script src="tree.js"></script><script src="cond.js"></script><script src="def.js"></script>
+<dialog id="bd" aria-labelledby="bdh"><div class="row bdt"><h2 id="bdh">My builds</h2><button id="bx">Close</button></div>
+<div class="bds"><label for="bn">Save the build on screen as</label><input id="bn" placeholder="Build name" maxlength="60" autocomplete="off"><button id="save" class="pri">Save</button></div>
+<p class="dim" id="bwhere"></p><button id="blog" hidden>Log in with Google</button><p id="msg2" role="status"></p><div id="list"></div></dialog>
+<style>.acb{margin-left:auto}#ldt{flex-basis:100%}#ldt.vh{flex-basis:auto}
+#bd{width:min(640px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);padding:20px;background:var(--pan);color:var(--ink);border:1px solid var(--acc);border-radius:4px}#bd::backdrop{background:#000a}.bdt{justify-content:space-between;margin-bottom:16px}
+.bds{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.bds label{grid-column:1/-1;font-size:15px}.bds .pri{min-width:92px}#msg2{color:var(--acc);font-weight:700}#msg2:empty{display:none}#blog{margin-top:8px}
+#list ul{list-style:none;margin:0;padding:0}#list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:10px 0;border-top:1px solid var(--line)}#list li>div:first-child{flex:1 1 220px}#list b{display:block;overflow-wrap:anywhere}#list small{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--dim);font-size:15px}.rmy{background:#7a1f22;border-color:#ff9c86}
+@media(max-width:680px){.acb{margin-left:0;width:100%;margin-top:4px}.acb button{flex:1 1 0;padding-inline:6px}.acb #awho{flex:1 0 100%}#list li .row{width:100%}#list li .row button{flex:1}#bd{padding:16px}}</style>
+<script src="config.js"></script><script src="account.js"></script><script src="pob.js"></script><script src="sets.js"></script><script src="gear.js"></script><script src="tip.js"></script><script src="create.js"></script><script src="runes.js"></script><script src="jewels.js"></script><script src="art.js"></script><script src="tree.js"></script><script src="cond.js"></script><script src="def.js"></script>
 <script>
 {
 const T=['Physical','Fire','Cold','Lightning','Chaos'],$=i=>document.getElementById(i),sum=a=>a.reduce((x,y)=>x+y,0),
@@ -228,7 +234,7 @@ if(typeof module!=='undefined')module.exports={calc,item,clean,BLANK,EXA,EXS,clo
 else{
 let S,base=null,hist=[],last='',store={};
 try{store=JSON.parse(localStorage.getItem('poe2dmg.v1'))||{}}catch{}
-if(!store.builds||typeof store.builds!=='object')store.builds={};
+
 const keep=()=>{store.cur=S;try{localStorage.setItem('poe2dmg.v1',JSON.stringify(store));return true}catch{return false}};
 const num=(k,l,i)=>`<label>${l}<input type="number" step="any" inputmode="decimal" id="f-${k}${i??''}" data-k="${k}"${i==null?'':` data-i="${i}"`} value="${i==null?S[k]:S[k][i]}"></label>`,
 ck=(k,l)=>`<label class="ck"><input type="checkbox" id="f-${k}" data-k="${k}"${S[k]?' checked':''}>${l}</label>`,
@@ -265,7 +271,6 @@ function out(){const r=calc(S),mx=Math.max(1e-9,...r.steps.map(x=>sum(x[1])));
  $('ail').innerHTML=r.A.map(a=>`<div class="a"><span>${a.n}</span><b>${fmt(a.dps)}</b><small>${a.st>0?`${fmt(a.one)} per second each, lasts ${a.dur.toFixed(1)}s, ${a.lim===1?Math.round(a.st*100)+'% uptime':a.st.toFixed(1)+' active on average'}`:'Set a chance and matching damage to use it'}</small></div>`).join('')}
 function commit(){const j=JSON.stringify(S);if(j!==last){if(last)hist.push(last);if(hist.length>100)hist.shift();last=j}keep();$('undo').disabled=!hist.length}
 const all=()=>{form();out();commit()},set=s=>{S=clean(s);all()};
-function list(){$('list').innerHTML=Object.keys(store.builds).map(n=>`<div class="a" style="align-items:center"><span>${esc(n)}<br><small>${fmt(calc(clean(store.builds[n])).tot)} DPS</small></span><span class="row"><button data-open="${esc(n)}">Open</button><button data-rm="${esc(n)}">Delete</button></span></div>`).join('')}
 const say=t=>$('msg').textContent=t;
 $('forms').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.id==='item'){const o=item(t.value);if(o){Object.assign(S,o);const v=t.value;form();$('item').closest('details').open=true;$('item').value=v;$('im').textContent='Weapon loaded.';$('item').focus();out();commit()}else $('im').textContent=t.value.trim()?'No weapon stats found in that text. It must be copied from an English game client.':'';return}
@@ -279,14 +284,12 @@ $('forms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('undo').onclick=()=>{if(!hist.length)return;last=hist.pop();S=clean(JSON.parse(last));last=JSON.stringify(S);form();out();commit()};
 $('exA').onclick=()=>set(clone(EXA));$('exS').onclick=()=>set(clone(EXS));$('blank').onclick=()=>set(BLANK);
 $('base').onclick=()=>{base=calc(S).tot;out()};
-$('save').onclick=()=>{const n=$('bn').value.trim();if(!n){$('bn').focus();return say('Type a build name first.')}Object.defineProperty(store.builds,n,{value:clone(S),enumerable:true,configurable:true,writable:true});say(keep()?'Saved.':'This browser blocks saving. Copy the build code instead.');list()};
-$('list').onclick=e=>{const d=e.target.dataset;if(d.open!=null){set(store.builds[d.open]);$('bn').value=d.open;scrollTo(0,0)}else if(d.rm!=null){delete store.builds[d.rm];keep();list()}};
 $('copy').onclick=async()=>{const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('code').value=c;try{await navigator.clipboard.writeText(c);say('Copied.')}catch{$('code').select();say('Press Ctrl+C to copy.')}};
 $('load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!o||!o.b0)throw 0;set(o);say('Build loaded.')}catch{say('That is not a valid build code.')}};
 let ch=null;
 const pf=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1)+'%';
 // auto is set right after an import: the skill with the highest DPS is then opened.
-function useSkill(i,quiet,auto){const r=PoB.build(ch,i,BLANK,calc);Gear.set(ch,i,r.fix,store.gear).then(()=>{if(auto){const b=ch.top=Gear.best();if(b>=0){if(b!==i){store.pi=b;keep()}return useSkill(b,false)}}if(!quiet&&Gear.view()!==Gear.main())set(Gear.now().S)}).catch(e=>$('perr').textContent=e.message);if(!quiet){base=null;set(r.S);$('bn').value=ch.cls+' '+r.name}
+function useSkill(i,quiet,auto){const r=PoB.build(ch,i,BLANK,calc);Gear.set(ch,i,r.fix,store.gear).then(()=>{if(auto){const b=ch.top=Gear.best();if(b>=0){if(b!==i){store.pi=b;keep()}return useSkill(b,false)}}if(!quiet&&Gear.view()!==Gear.main())set(Gear.now().S)}).catch(e=>$('perr').textContent=e.message);if(!quiet){base=null;set(r.S);bname='';$('bn').value=ch.cls+' '+r.name}
  const L=r.unread,by=new Map();r.lvS.forEach(([n,s])=>by.set(s,(by.get(s)||0)+n));const up=PoB.build({...ch,skills:ch.skills.map((k,j)=>j===i?{...k,lv:k.lv+1}:k)},i,BLANK,calc,r.fix),t0=calc(r.S).tot,t1=calc(up.S).tot;ch.ctx=null;PoB.build(ch,i,BLANK,calc,r.fix);
  $('pout').innerHTML=`<div class="g" style="grid-template-columns:minmax(0,1fr)"><label>Skill in use<select id="psk">${ch.skills.map((k,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(k.d.n)}${j===ch.top?' (highest DPS)':k.main?' (main skill)':''}${k.on?'':' (off)'}</option>`).join('')}</select></label></div>
 <p class="lvl"><b>Skill level ${r.lv}</b> <span class="dim">${['1','2'].every(n=>ch.sets[n]?.items.length)?`With weapon set ${ch.ws}. `:''}Gem ${r.gemLv}${[...by].map(([s,n])=>`, +${n} ${esc(s)}`).join('')}.${r.gemLv+r.lvS.reduce((s,x)=>s+x[0],0)>40?' Levels stop at 40.':up.lv>r.lv&&t0>0&&t1>t0?` One more level gives ${pf((t1/t0-1)*100)} DPS.`:''}</span></p>
@@ -308,6 +311,15 @@ Tip.init();Runes.init({esc});Jewels.init({esc});Create.init({esc,build:t=>{$('pc
 Def.init({fmt,hit:v=>Gear.hit(v)});
 Cond.init({esc,fmt,change:f=>Gear.force(f)});
 Tree.init({BLANK,esc,change:e=>Gear.tree(e),view:()=>Gear.view()});
+// What a saved build holds: everything the page itself keeps, so opening one is the same as coming back to it.
+let bname='';
+Acct.init({esc,fmt,local:()=>Array.isArray(store.saved)?store.saved:[],setLocal:L=>{const o=store.saved;store.saved=L;if(keep())return true;store.saved=o;return false},name:()=>bname||$('bn').value,
+ grab:async()=>{const k=ch?.skills[store.pi||0],b=gb?.[1];let pob=store.pob||null;if(pob?.startsWith('<'))pob=await PoB.encode(pob);return{body:{v:1,S,pob,gear:store.gear||null,pi:store.pi||0},dps:b?(b.no?0:b.tot):calc(S).tot,info:ch&&pob?`Level ${ch.lvl} ${ch.asc&&ch.asc!=='None'?ch.asc:ch.cls}${k?', '+k.d.n:''}`:'Calculator numbers only'}},
+ open:async(o,n)=>{if(!o||typeof o!=='object'||!o.S)throw{say:'That build is damaged and cannot be opened.'};
+  // Items made since are kept beside the ones in the saved build.
+  if(typeof o.pob==='string'&&o.pob){await PoB.parse(o.pob);const g=o.gear&&typeof o.gear==='object'?o.gear:null,L=Array.isArray(g?.stash)?g.stash:[],id=new Set(L.map(x=>x?.id)),old=(store.gear?.stash||[]).filter(x=>!id.has(x.id));store.gear=g||old.length?{...g,stash:[...L,...old].slice(0,60)}:null;store.pob=o.pob;store.pi=Math.max(0,Math.trunc(N(o.pi)));store.ex=0;base=null;set(o.S);await loadChar(o.pob,true)}
+  else{base=null;gb=null;Gear.show('calc');gb=null;set(o.S)}
+  bname=n}});
 Gear.init({BLANK,calc,esc,fmt,save:g=>{store.gear=g;keep()},use:s=>{base=calc(S).tot;gb=null;Gear.show('calc');gb=null;set(s);$('tot').scrollIntoView({block:'center'})},pick:i=>{const s=$('psk');s.value=i;s.dispatchEvent(new Event('change',{bubbles:true}));s.scrollIntoView({block:'center'})},bar:(a,b,n,c,w,v)=>{gb=n||c||w||v?[a,b,n,c,v]:null;barText()}});Sets.init({esc,fmt});
 // A saved Path of Building file holds the same data as an export code.
 async function openFile(f){if(!f)return;const e=$('perr'),b=$('pfb');e.textContent='';if(f.size>8e6||!/\.(xml|txt)$/i.test(f.name)){e.textContent='Choose a build saved by Path of Building 2. Its name ends in .xml.';return}
@@ -315,7 +327,7 @@ async function openFile(f){if(!f)return;const e=$('perr'),b=$('pfb');e.textConte
 $('pfb').onclick=()=>$('pf').click();$('pf').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
 const hasFile=e=>[...e.dataTransfer?.types||[]].includes('Files');addEventListener('dragover',e=>{if(hasFile(e))e.preventDefault()});addEventListener('drop',e=>{if(hasFile(e)){e.preventDefault();openFile(e.dataTransfer.files[0])}});
 const example=async()=>{try{await loadChar(await(await fetch('example.txt')).text(),false,true)}catch{$('perr').textContent='The example could not be loaded.'}};$('gex').onclick=example;
-const start=h=>{h=h||{};if(typeof store.nja==='string'&&store.nja){$('nja').value=store.nja;acct()}const fresh=!h.S&&!store.cur;S=clean(h.S||store.cur||clone(EXA));base=h.base||null;all();list();if(store.pob)loadChar(store.pob,true).catch(()=>{});else if(fresh)example()},hot=window.claude?.hot;
+const start=h=>{h=h||{};if(store.builds&&typeof store.builds==='object'){const L=Object.entries(store.builds).filter(([,b])=>b&&typeof b==='object').map(([name,b],i)=>({id:'old'+i+Date.now().toString(36),name,at:0,dps:calc(clean(b)).tot,info:'Calculator numbers only',body:JSON.stringify({v:1,S:clean(b)})}));store.saved=[...L,...(Array.isArray(store.saved)?store.saved:[])]}delete store.builds;Acct.draw();if(typeof store.nja==='string'&&store.nja){$('nja').value=store.nja;acct()}const fresh=!h.S&&!store.cur;S=clean(h.S||store.cur||clone(EXA));base=h.base||null;all();if(store.pob)loadChar(store.pob,true).catch(()=>{});else if(fresh)example()},hot=window.claude?.hot;
 hot?.snapshot?.(()=>({S,base}));hot?.ready?hot.ready(start):start(hot?.data);
 }}
 </script></body></html>

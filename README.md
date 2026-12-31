@@ -1,6 +1,6 @@
 # PoE2 damage calculator
 
-A Path of Exile 2 build calculator that runs entirely in the browser. There is no server and no framework to install.
+A Path of Exile 2 build calculator that runs entirely in the browser. There is no server and no framework to install. Log in is optional.
 
 ## Run it
 
@@ -45,6 +45,9 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `tree.js` | Passive tree, ascendancies and suggested passives |
 | `cond.js` | Conditional bonuses with worst, current and best case |
 | `def.js` | The Defence section |
+| `account.js` | Save build, My builds and log in |
+| `config.js` | Log in settings for your own website, empty by default |
+| `firebase.js` | Google log in and storage, only loaded when `config.js` is filled in |
 | `tip.js` | Hover boxes, Alt lock and granted skill cards |
 | `art.js` | Weapon drawings and item type icons |
 | `data.json` | Skills, supports, weapon bases and passive damage lines |
@@ -61,7 +64,30 @@ The JSON files were made from the Path of Building 2 data for game version 1.0. 
 
 ## Saved data
 
-Your builds and items are saved by the browser you use, on that computer only. The online page and the single-file app each keep their own. To move a build, use "Copy PoB code".
+"Save build" keeps the whole build: the imported character, gear changes and calculator numbers.
+
+- **Website without log in, and the single-file app:** saved by the browser, on that computer only.
+- **Website with log in turned on:** saved in the person's own account, after they log in with Google.
+- **Inside Claude:** saved privately for the signed-in person. Visitors who may not save there use their browser instead.
+
+## Turn on log in
+
+Log in is off until you connect the site to a free Firebase project of your own.
+
+1. Go to https://console.firebase.google.com and create a project.
+2. Open **Authentication**, press **Get started**, choose **Google** under sign-in methods and switch it on.
+3. In **Authentication > Settings > Authorized domains**, add the address of your site, for example `yourname.github.io` or `yoursite.netlify.app`.
+4. Open **Firestore Database** and create a database in production mode.
+5. In its **Rules** tab, replace everything with the text of `firestore.rules` and press **Publish**. Do not skip this: it is what keeps each person's builds private.
+6. In **Project settings > Your apps**, add a web app and copy the `firebaseConfig` values into `src/config.js`, as the example there shows.
+7. Run the tests, push, and open the site. A "Log in" button is now at the top.
+
+The values in `config.js` are not a secret and can be in a public repository.
+
+`src/firebase.js` is `login/firebase-entry.js` packed with the Firebase library (13.5.1). To make it again:
+
+    npm install firebase@13.5.1 esbuild
+    npx esbuild login/firebase-entry.js --bundle --minify --format=esm --target=es2020 --outfile=src/firebase.js
 
 ## Credits
 
