@@ -111,6 +111,21 @@ def planner(browser, url, label):
     page.close()
 
 
+def penetration(browser, url):
+    """Each element has its own card, and the parts add up to the total."""
+    page, errors = open_app(browser, url)
+    read = """() => [...document.querySelectorAll('.pn')].map(c => [c.querySelector('.pnh b').textContent, parseFloat(c.querySelector('strong').lastChild.textContent), [...c.querySelectorAll('li b')].reduce((s, x) => s + parseFloat(x.textContent), 0)])"""
+    check("penetration: one card per element", [x[0] for x in page.evaluate(read)] == ["Fire", "Cold", "Lightning", "Chaos"])
+    before = page.evaluate(read)
+    page.click('[data-slot="Ring 1"]')
+    create(page, "Test Ring\nSapphire Ring\nDamage Penetrates 15% Cold Resistance\nDamage Penetrates 6% Elemental Resistances")
+    after = page.evaluate(read)
+    check("penetration: a new ring adds to the right elements", [round(b[1] - a[1]) for a, b in zip(before, after)] == [6, 21, 6, 0], after)
+    check("penetration: the sources add up", all(abs(x[1] - x[2]) < 0.2 for x in after), after)
+    check("penetration: no script errors", not errors, errors[:2])
+    page.close()
+
+
 def save_as(page, name):
     page.click("#sv")
     page.fill("#bn", name)
@@ -429,6 +444,7 @@ def main():
         run(browser, root + "src/", "Web app")
         run(browser, SINGLE.as_uri(), "Single file")
 
+        penetration(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")
         planner(browser, SINGLE.as_uri(), "Single file")
