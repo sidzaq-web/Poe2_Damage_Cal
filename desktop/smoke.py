@@ -35,6 +35,16 @@ def version():
         return f"no answer: {e}"
 
 
+def wait_text(page, what, seconds=40):
+    """Waits until an element has text. The app's security rules do not allow Playwright's own way of waiting for this."""
+    for _ in range(seconds * 5):
+        text = page.inner_text(what)
+        if text:
+            return text
+        time.sleep(0.2)
+    return ""
+
+
 begin = time.time()
 app = subprocess.Popen([str(EXE)], env={**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": ARGS})
 try:
@@ -61,14 +71,13 @@ try:
         check("the example build shows its DPS", page.inner_text("#bar").split()[0] == "2,883", page.inner_text("#bar")[:80])
         check("the fonts are inside the app", page.evaluate("document.fonts.load('600 20px \"Grenze Gotisch\"').then(f => f.length)") == 1)
         page.click("#gbp")
-        page.wait_for_function("document.querySelector('#gxm').textContent")
+        wait_text(page, "#gxm")
         made = sorted((game / "BuildPlanner").glob("*.build"))
         check("the Build Planner file is in the game's folder", len(made) == 1 and len(json.loads(made[0].read_text(encoding="utf-8"))["passives"]) > 50, page.inner_text("#gxm"))
         check("the app says so", "game's Build Planner folder" in page.inner_text("#gxm"), page.inner_text("#gxm"))
         page.fill("#pcode", "https://pobb.in/this-build-does-not-exist-000")
         page.click("#pgo")
-        page.wait_for_function("document.querySelector('#perr').textContent", timeout=40000)
-        said = page.inner_text("#perr")
+        said = wait_text(page, "#perr")
         print("A link with no build says:", said, flush=True)
         check("Rust answers for a link", any(w in said for w in ("no build behind", "did not give", "could not be reached")), said)
         check("other addresses are refused", page.evaluate("window.__TAURI__.core.invoke('open_link', {url: 'https://example.com/'}).then(() => 'opened', e => e)") == "That link cannot be opened from here.")
