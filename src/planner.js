@@ -23,7 +23,7 @@ function zip(name,text){const E=new TextEncoder(),n=E.encode(name),d=E.encode(te
  const h=rec(0x04034b50,com),z=rec(0x02014b50,[[20,2],...com,[0,2],[0,2],[0,2],[0,4],[0,4]]),o=h.length+n.length+d.length;return new Blob([h,n,d,z,n,rec(0x06054b50,[[0,2],[0,2],[1,2],[1,2],[z.length+n.length,4],[o,4],[0,2]])],{type:'application/zip'})}
 const file=n=>n.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/[. ]+$/,'').slice(0,80)||'Build';
 // kind is build or json. Gives back the name of the saved file.
-async function save(xml,name,kind){const text=JSON.stringify(await make(xml,name),null,2)+'\n',base=file(name);
+async function save(xml,name,kind){const text=JSON.stringify(await make(xml,name),null,2)+'\n',base=file(name);if(globalThis.Desk)return Desk.save(base,text,kind==='json');
  if(dl){const f=kind==='json'?base+'.json':base+'.zip';await dl.save({filename:f,data:kind==='json'?text:zip(base+'.build',text)});return f}
  const a=document.createElement('a'),f=base+(kind==='json'?'.json':'.build');a.href=URL.createObjectURL(new Blob([text],{type:kind==='json'?'application/json':'application/octet-stream'}));a.download=f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return f}
 window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});

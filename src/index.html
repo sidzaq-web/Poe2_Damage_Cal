@@ -206,7 +206,7 @@ h1,h2,.who b:last-child,.ph{color:var(--gold)}h1{font-size:46px;line-height:1}h2
 
 .gmn{all:unset;cursor:help;overflow-wrap:anywhere}.gmn:hover,li[data-gem]:hover .gmn{color:var(--acc)}.gmn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.gw{color:var(--acc)!important}.gc1>b{color:#ff8a70}.gc2>b{color:#8fdc6e}.gc3>b{color:#8fb4ff}@media(max-width:680px){.gmn{padding-block:8px}}
 </style>
-<script src="config.js"></script><script src="account.js"></script><script src="pob.js"></script><script src="sets.js"></script><script src="planner.js"></script><script src="supports.js"></script><script src="gear.js"></script><script src="tip.js"></script><script src="create.js"></script><script src="runes.js"></script><script src="jewels.js"></script><script src="art.js"></script><script src="tree.js"></script><script src="cond.js"></script><script src="def.js"></script>
+<script src="desktop.js"></script><script src="config.js"></script><script src="account.js"></script><script src="pob.js"></script><script src="sets.js"></script><script src="planner.js"></script><script src="supports.js"></script><script src="gear.js"></script><script src="tip.js"></script><script src="create.js"></script><script src="runes.js"></script><script src="jewels.js"></script><script src="art.js"></script><script src="tree.js"></script><script src="cond.js"></script><script src="def.js"></script>
 <script>
 {
 const T=['Physical','Fire','Cold','Lightning','Chaos'],$=i=>document.getElementById(i),sum=a=>a.reduce((x,y)=>x+y,0),
@@ -333,9 +333,9 @@ function acct(save){const v=$('nja').value.trim().replace(/\s+/g,''),ok=/^[^#/?]
 $('nja').addEventListener('input',()=>acct(true));
 $('ppa').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch{$('pcode').focus();$('perr').textContent='Your browser does not let this button read the clipboard. Press Ctrl+V now instead.';return}if(!t.trim()){$('perr').textContent='The clipboard is empty. Copy a code first.';return}$('pcode').value=t.trim().slice(0,2e6);$('pgo').click()};
 $('pcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pgo').click()}});
-$('pgo').onclick=async()=>{const b=$('pgo'),v=$('pcode').value;$('perr').textContent='';if(!v.trim()){$('perr').textContent='Paste a code first.';$('pcode').focus();return}if(ninja(v))return;b.disabled=true;b.textContent='Loading…';try{await loadChar(v);$('pcode').value=''}catch(e){$('perr').textContent=e.message||'That build could not be read.'}b.disabled=false;b.textContent='Load'};
+$('pgo').onclick=async()=>{const b=$('pgo');let v=$('pcode').value;$('perr').textContent='';if(!v.trim()){$('perr').textContent='Paste a code first.';$('pcode').focus();return}const link=Desk?.isLink(v);if(!link&&ninja(v))return;b.disabled=true;b.textContent='Loading…';try{if(link)v=await Desk.link(v);await loadChar(v);$('pcode').value=''}catch(e){$('perr').textContent=e.message||'That build could not be read.'}b.disabled=false;b.textContent='Load'};
 $('pout').addEventListener('change',e=>{if(e.target.id==='psk'){store.pi=+e.target.value;useSkill(store.pi)}});
-Tip.init();Runes.init({esc});Jewels.init({esc});Create.init({esc,build:t=>{$('pcode').value=t.trim();$('pgo').click()}});$('pcode').addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(Create.isBuild(t)){e.preventDefault();$('pcode').value=t.trim();$('pgo').click()}});
+if(Desk)$('pcode').placeholder='Paste a build code, or a link from pobb.in, poe.ninja or Maxroll';Tip.init();Runes.init({esc});Jewels.init({esc});Create.init({esc,build:t=>{$('pcode').value=t.trim();$('pgo').click()}});$('pcode').addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(Create.isBuild(t)){e.preventDefault();$('pcode').value=t.trim();$('pgo').click()}});
 Def.init({fmt,hit:v=>Gear.hit(v)});
 Cond.init({esc,fmt,change:f=>Gear.force(f)});
 Tree.init({BLANK,esc,change:e=>Gear.tree(e),view:()=>Gear.view()});

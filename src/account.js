@@ -48,7 +48,7 @@ async function claude(){const c=window.claude;if(!c?.use)return false;const[db,u
  const col=db.collection('data/users/'+id);mode='claude';user={id};loading=true;P={put:(i,b)=>col.doc(i).set(b),del:i=>col.doc(i).delete()};
  const t=setTimeout(()=>{if(loading){loading=false;failed=true;draw()}},10000);
  col.onSnapshot(s=>{if(!s.metadata.fromCache||s.docs.length){loading=failed=false;clearTimeout(t)}mine=s.docs.map(d=>({...d.data(),id:d.id})).filter(b=>typeof b.body==='string');draw()},()=>{clearTimeout(t);loading=false;failed=true;draw()});draw();return true}
-async function web(){if(!window.LOGIN?.apiKey||!/^https?:$/.test(location.protocol))return;const F=await import('./firebase.js');
+async function web(){if(window.Desk||!window.LOGIN?.apiKey||!/^https?:$/.test(location.protocol))return;const F=await import('./firebase.js');
  P=F.start(window.LOGIN,async u=>{user=u;mine=[];failed=false;loading=!!u;draw();if(!u)return;try{const L=await P.list();if(user!==u)return;mine=L}catch{failed=true}loading=false;draw()});mode='web';draw()}
 function init(x){X=x;$('sv').onclick=()=>show(true);$('mb').onclick=()=>show();$('lin').onclick=()=>{if(!user)show();log()};$('blog').onclick=log;$('save').onclick=save;$('bx').onclick=()=>$('bd').close();
  $('bn').addEventListener('input',()=>{note='';draw()});$('bn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}});$('list').addEventListener('click',click);$('bd').addEventListener('click',e=>{if(e.target===$('bd'))$('bd').close()});

@@ -1,0 +1,17 @@
+[package]
+name = "poe2-damage-calculator"
+version = "1.0.0"
+edition = "2021"
+description = "PoE2 damage calculator"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+open = "5"
+poe2-core = { path = "../core" }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

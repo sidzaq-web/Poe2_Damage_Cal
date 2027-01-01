@@ -236,6 +236,31 @@ def gem_cards(browser, url):
     context.close()
 
 
+def desktop_hooks(browser, url):
+    """The page inside the desktop app, with a stand-in for its Rust side."""
+    code = (ROOT / "tests" / "gloomform.txt").read_text().strip()
+    context = browser.new_context()
+    context.add_init_script("""window.calls = []; window.__TAURI__ = {core: {invoke: async (c, a) => { window.calls.push([c, a]);
+      if (c === 'load_link') { if (/bad/.test(a.link)) throw 'There is no build behind that link.'; return %s; }
+      if (c === 'save_build') return {name: a.name + '.build', folder: 'C:/x', in_game: true}; }}}""" % json.dumps(code))
+    page = context.new_page()
+    page.goto(url)
+    page.wait_for_selector(".wsb")
+    page.wait_for_timeout(600)
+    page.click("#gbp")
+    page.wait_for_function("document.querySelector('#gxm').textContent")
+    saved = page.evaluate("window.calls.find(c => c[0] === 'save_build')[1]")
+    check("desktop: the planner file goes through Rust", "passives" in json.loads(saved["text"]) and saved["json"] is False and "Build Planner folder" in page.inner_text("#gxm"))
+    load(page, "https://pobb.in/bad")
+    check("desktop: a dead link is explained", "no build behind" in page.inner_text("#perr"))
+    before = page.inner_text("#bar")
+    load(page, "https://poe.ninja/poe2/pob/1a2b")
+    check("desktop: a link loads its build", page.inner_text("#bar") != before and not page.inner_text("#perr"), page.inner_text("#perr"))
+    page.click("#njo")
+    check("desktop: poe.ninja opens in the normal browser", page.evaluate("window.calls.at(-1)")[0] == "open_link" and len(context.pages) == 1)
+    context.close()
+
+
 def other_build(browser, url):
     """Items you added stay with their build, and can be brought back."""
     page, errors = open_app(browser, url)
@@ -626,6 +651,7 @@ def main():
         other_build(browser, root + "src/")
         shield_skill(browser, root + "src/")
         gem_cards(browser, root + "src/")
+        desktop_hooks(browser, root + "src/")
         save_first(browser, root + "src/")
         accounts(browser, root + "src/")
         planner(browser, root + "src/", "Web app")

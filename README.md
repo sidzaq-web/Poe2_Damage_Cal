@@ -50,6 +50,7 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 | `firebase.js` | Google log in and storage, only loaded when `config.js` is filled in |
 | `planner.js` | Saves a build for the Build Planner in the game |
 | `supports.js` | The support gem editor in the Skills tab |
+| `desktop.js` | Connects the page to the Rust side in the desktop app, does nothing in a browser |
 | `tip.js` | Hover boxes, Alt lock and granted skill cards |
 | `art.js` | Weapon drawings and item type icons |
 | `data.json` | Skills, supports, weapon bases and passive damage lines |
@@ -66,6 +67,19 @@ This rebuilds the single-file app and checks both versions in a real browser: lo
 ## Updating for a new game version
 
 The JSON files were made from the Path of Building 2 data for game version 1.0. They do not update by themselves. After a patch, they need to be made again from a newer Path of Building 2.
+
+## Desktop app for Windows
+
+The `desktop` folder turns the same page into a small Windows app with a Rust side ([Tauri](https://tauri.app)). It works offline, loads build links from pobb.in, poe.ninja, Maxroll, pob.codes, poe2db and Pastebin, and saves Build Planner files straight into the game's folder.
+
+- GitHub builds and tests it after every change to `src` or `desktop`. The newest files are in the [`desktop-build` branch](../../tree/desktop-build).
+- To build it yourself on Windows you need [Rust](https://rustup.rs), Node and Python:
+
+      python desktop/prepare.py
+      cd desktop/app
+      npx @tauri-apps/cli@2.13.1 build
+
+- `desktop/core` holds the Rust code for links and files, with tests: `cargo test -p poe2-core` in `desktop`.
 
 ## Saved data
 

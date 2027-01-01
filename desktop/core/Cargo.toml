@@ -1,0 +1,9 @@
+[package]
+name = "poe2-core"
+version = "1.0.0"
+edition = "2021"
+description = "The parts of the desktop app that do not need a window: build links and saving files"
+
+[dependencies]
+ureq = "3"
+dirs = "6"
