@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -21,18 +22,36 @@ def check(what, ok, info=""):
         raise SystemExit(1)
 
 
+# Lets this test drive the window. The registry is used because the environment variable is ignored when running as administrator.
+ARGS = "--remote-debugging-port=9333"
+for root in ("HKLM", "HKCU"):
+    subprocess.run(["reg", "add", rf"{root}\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments", "/v", EXE.name, "/t", "REG_SZ", "/d", ARGS, "/f"], check=False)
+
+
+def version():
+    try:
+        return urllib.request.urlopen("http://127.0.0.1:9333/json/version", timeout=2).read().decode()
+    except OSError as e:
+        return f"no answer: {e}"
+
+
 begin = time.time()
-app = subprocess.Popen([str(EXE)], env={**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9333"})
+app = subprocess.Popen([str(EXE)], env={**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": ARGS})
 try:
     with sync_playwright() as p:
+        browser = None
         for _ in range(60):
-            try:
+            if version().startswith("{"):
                 browser = p.chromium.connect_over_cdp("http://127.0.0.1:9333")
                 if browser.contexts and browser.contexts[0].pages:
                     break
-            except Exception:
-                pass
             time.sleep(0.5)
+        if not browser or not browser.contexts[0].pages:
+            print("The window did not answer.", version(), "App exit code:", app.poll(), flush=True)
+            print(subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'msedgewebview2|PoE2' } | Select-Object -ExpandProperty CommandLine"], capture_output=True, text=True).stdout[:6000], flush=True)
+            from PIL import ImageGrab
+            ImageGrab.grab().save(SHOT)
+            raise SystemExit(1)
         page = browser.contexts[0].pages[0]
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))

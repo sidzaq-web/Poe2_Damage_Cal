@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -34,10 +34,18 @@ jobs:
             (cd desktop/app && npx --yes @tauri-apps/cli@2.13.1 build --ci)
             cp desktop/target/release/poe2-damage-calculator.exe "out/PoE2-damage-calculator.exe"
             cp desktop/target/release/bundle/nsis/*.exe "out/PoE2-damage-calculator-setup.exe"
-            pip install --quiet playwright==1.49.1
+            pip install --quiet playwright==1.49.1 pillow
             python desktop/smoke.py out/PoE2-damage-calculator.exe out/screenshot.png
             echo "RESULT: OK"
           } 2>&1 | tee out/log.txt
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: desktop-${{ hashFiles('desktop/Cargo.lock') }}
       - name: Save the files
         if: always()
         shell: bash
