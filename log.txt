@@ -1,0 +1,59 @@
++ python desktop/prepare.py
+Ready: D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\dist
++ cargo test --release --locked --manifest-path desktop/Cargo.toml -p poe2-core
+   Compiling poe2-core v1.0.0 (D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\core)
+    Finished `release` profile [optimized] target(s) in 30.65s
+     Running unittests src\lib.rs (desktop\target\release\build\poe2-core/6635ee2b72b46a8a\out\poe2_core-6635ee2b72b46a8a.exe)
+
+running 6 tests
+test files::tests::names_are_safe ... ok
+test links::tests::knows_the_build_sites ... ok
+test links::tests::only_takes_codes ... ok
+test links::tests::refuses_everything_else ... ok
+test files::tests::goes_to_downloads_without_the_game ... ok
+test files::tests::goes_to_the_game_folder_when_there_is_one ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests poe2_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
++ cd desktop/app
++ npx --yes @tauri-apps/cli@2.13.1 build --ci
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling poe2-damage-calculator v1.0.0 (D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\app)
+   Compiling poe2-core v1.0.0 (D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\core)
+    Finished `release` profile [optimized] target(s) in 2m 05s
+       Built application at: D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\target\release\poe2-damage-calculator.exe
+        Info Patching D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\target\release\poe2-damage-calculator.exe with bundle type information: nsis
+ Downloading https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip
+        Info validating hash
+        Info extracting NSIS
+ Downloading https://github.com/tauri-apps/nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.6.1/nsis_tauri_utils.zip
+        Info validating hash
+        Info Target: x64
+     Running makensis to produce D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\target\release\bundle\nsis\PoE2 damage calculator_1.0.0_x64-setup.exe
+    Finished 1 bundle at:
+        D:\a\Poe2_Damage_Cal\Poe2_Damage_Cal\desktop\target\release\bundle\nsis\PoE2 damage calculator_1.0.0_x64-setup.exe (3.11 MiB)
+
++ cp desktop/target/release/poe2-damage-calculator.exe out/PoE2-damage-calculator.exe
++ cp 'desktop/target/release/bundle/nsis/PoE2 damage calculator_1.0.0_x64-setup.exe' out/PoE2-damage-calculator-setup.exe
++ pip install --quiet playwright==1.49.1 pillow
++ python desktop/smoke.py out/PoE2-damage-calculator.exe out/screenshot.png
+The operation completed successfully.
+The operation completed successfully.
+Window ready after 7.8 s at http://tauri.localhost/
+PASS the example build shows its DPS 
+PASS the fonts are inside the app 
+PASS the Build Planner file is in the game's folder 
+PASS the app says so 
+A link with no build says: There is no build behind that link. Check that it is complete.
+PASS Rust answers for a link 
+PASS other addresses are refused 
+PASS no script errors 
++ echo 'RESULT: OK'
+RESULT: OK
+commit: 71b4a21e41a725ef5e9b759c5d60ad86ad43e878
